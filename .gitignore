@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+
+# Next.js
+.next/
+out/
+
+# Environment variables — NEVER commit these
+.env
+.env.local
+.env.production
+.env.preview
+.env*.local
+
+# OS
+.DS_Store
+
+# Vercel
+.vercel
+
+# AI context — personal, no subir al repo
+CLAUDE.local.md
+.ai/*.local.md
+
+# AI context — personal, no subir al repo
+CLAUDE.local.md
+.ai/*.local.md
+tsconfig.tsbuildinfo
+CLAUDE.md
+CLAUDE.local.md.example
+.ai/
+tsconfig.tsbuildinfo
+CLAUDE.md
+CLAUDE.local.md.example
+.ai/
+.DS_Store

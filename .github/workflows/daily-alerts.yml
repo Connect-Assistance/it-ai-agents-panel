@@ -1,0 +1,26 @@
+name: Daily Agent Alert Check
+
+on:
+  schedule:
+    - cron: '0 18 * * *'   # 6 pm UTC = 2 pm PR / 1 pm EST
+  workflow_dispatch:         # allows manual trigger from GitHub UI
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install supabase httpx
+
+      - name: Run alert check
+        run: python alerts.py
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          GCHAT_WEBHOOK_URL: ${{ secrets.GCHAT_WEBHOOK_URL }}
+          CONTROL_PANEL_URL: https://soda-control-panel.vercel.app

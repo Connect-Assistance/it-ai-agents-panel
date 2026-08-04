@@ -1,0 +1,3934 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Soda Intelligence — Control Panel</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:             #f7f8fa;
+      --surface:        #ffffff;
+      --border:         #e5e7eb;
+      --border-strong:  #d1d5db;
+      --text-primary:   #111827;
+      --text-secondary: #4b5563;
+      --text-tertiary:  #9ca3af;
+      --accent-up:      #16a34a;
+      --accent-down:    #dc2626;
+      --accent-blue:    #2563eb;
+      --shadow:         0 1px 2px rgba(17, 24, 39, 0.04);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text-primary);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Header ── */
+    .header {
+      background: var(--surface);
+      height: 56px;
+      padding: 0 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .back-btn {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.12s;
+      margin-right: 4px;
+    }
+    .back-btn:hover { background: var(--bg); color: var(--text-primary); }
+
+    .header-logo {
+      width: 28px;
+      height: 28px;
+      background: var(--accent-blue);
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: white;
+      letter-spacing: -0.5px;
+      flex-shrink: 0;
+    }
+
+    .header-title-group h1 {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    .header-subtitle {
+      font-size: 11px;
+      color: var(--text-tertiary);
+      line-height: 1;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .last-updated {
+      font-size: 12px;
+      color: var(--text-tertiary);
+    }
+
+    .date-filter {
+      display: flex;
+      gap: 2px;
+      background: #f3f4f6;
+      padding: 3px;
+      border-radius: 8px;
+    }
+
+    .date-btn {
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      background: transparent;
+      color: var(--text-secondary);
+      transition: all 0.12s;
+      font-family: inherit;
+    }
+
+    .date-btn:hover { color: var(--text-primary); }
+
+    .date-btn.active {
+      background: var(--surface);
+      color: var(--text-primary);
+      box-shadow: 0 1px 3px rgba(17,24,39,0.08), 0 0 0 1px var(--border);
+    }
+
+    /* ── Main ── */
+    .main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 28px 32px;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      margin-bottom: 12px;
+    }
+
+    /* ── Agent Cards ── */
+    .agent-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 36px;
+    }
+
+    .agent-card {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 20px 24px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .agent-card.clickable {
+      cursor: pointer;
+      transition: border-color 0.12s, box-shadow 0.12s;
+    }
+    .agent-card.clickable:hover {
+      border-color: var(--border-strong);
+      box-shadow: 0 2px 8px rgba(17,24,39,0.08);
+    }
+
+    .agent-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .agent-name {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .agent-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      flex-shrink: 0;
+    }
+
+    .agent-icon.cx  { background: #dbeafe; color: #1d4ed8; }
+    .agent-icon.seo { background: #dcfce7; color: #15803d; }
+    .agent-icon.sdr { background: #fef3c7; color: #b45309; }
+
+    .agent-label    { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+    .agent-sublabel { font-size: 11px; color: var(--text-tertiary); margin-top: 1px; }
+
+    .pill {
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-weight: 500;
+    }
+    .pill-live { background: #dcfce7; color: #15803d; }
+    .pill-soon { background: #f3f4f6; color: var(--text-tertiary); border: 1px solid var(--border); }
+
+    .agent-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px 24px;
+    }
+
+    .agent-card-footer {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .detail-link {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--accent-blue);
+      text-decoration: none;
+    }
+    .detail-link:hover { text-decoration: underline; }
+
+    .metric-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 4px;
+    }
+
+    .metric-value {
+      font-size: 28px;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1;
+      letter-spacing: -0.5px;
+    }
+
+    .metric-value.skeleton {
+      background: #f3f4f6;
+      border-radius: 5px;
+      color: transparent;
+      width: 64px;
+      height: 30px;
+      animation: shimmer 1.4s ease-in-out infinite;
+    }
+
+    @keyframes shimmer {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .coming-soon-body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 110px;
+      color: var(--text-tertiary);
+      gap: 6px;
+    }
+
+    .coming-soon-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: #f3f4f6;
+      border: 1px dashed var(--border-strong);
+    }
+
+    .coming-soon-body span { font-size: 12px; }
+
+    /* ── Tables ── */
+    .table-section { margin-bottom: 36px; }
+
+    .table-card {
+      background: var(--surface);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .table-top {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--bg);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .table-top-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .count-pill {
+      font-size: 11px;
+      color: var(--text-tertiary);
+      background: var(--bg);
+      padding: 2px 8px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+    }
+
+    table { width: 100%; border-collapse: collapse; }
+
+    thead th {
+      padding: 9px 20px;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-align: left;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+    }
+
+    tbody tr {
+      border-bottom: 1px solid #f9fafb;
+      transition: background 0.08s;
+    }
+
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--bg); }
+
+    tbody td {
+      padding: 11px 20px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      vertical-align: middle;
+    }
+
+    /* ── Badges ── */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge-resolved  { background: #dcfce7; color: #15803d; }
+    .badge-escalated { background: #fee2e2; color: #dc2626; }
+    .badge-success   { background: #dcfce7; color: #15803d; }
+    .badge-error     { background: #fee2e2; color: #dc2626; }
+    .badge-running   { background: #dbeafe; color: #2563eb; }
+    .badge-pending   { background: #f3f4f6; color: var(--text-secondary); }
+
+    /* ── Links ── */
+    .ext-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      color: var(--accent-blue);
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 8px;
+      border-radius: 6px;
+      transition: background 0.1s;
+      white-space: nowrap;
+    }
+
+    .ext-link:hover { background: #eff6ff; }
+    .ext-link.none  { color: var(--text-tertiary); pointer-events: none; }
+
+    /* ── States ── */
+    .empty-row td {
+      text-align: center;
+      color: var(--text-tertiary);
+      font-size: 13px;
+      padding: 40px;
+    }
+
+    .error-bar {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      padding: 10px 16px;
+      color: var(--accent-down);
+      font-size: 13px;
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    /* ── Charts ── */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 36px;
+    }
+
+    .chart-card {
+      background: var(--surface);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      padding: 20px 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .chart-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .chart-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .chart-note {
+      font-size: 11px;
+      color: var(--text-tertiary);
+    }
+
+    /* ── Error badge on agent cards ── */
+    .error-pill {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: #fee2e2;
+      color: #dc2626;
+      font-weight: 600;
+    }
+
+    /* ── Detail view ── */
+    .detail-hero {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .detail-hero-card {
+      background: var(--surface);
+      border-radius: 10px;
+      padding: 16px 20px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .detail-hero-card .metric-value {
+      font-size: 24px;
+    }
+
+    .detail-agent-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .detail-agent-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      flex-shrink: 0;
+    }
+
+    .detail-agent-name {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.3px;
+    }
+
+    .detail-agent-sub {
+      font-size: 12px;
+      color: var(--text-tertiary);
+      margin-top: 2px;
+    }
+
+    /* ── Utilities ── */
+    .trunc {
+      max-width: 220px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      display: block;
+    }
+
+    .mono { font-family: 'SF Mono', 'Fira Code', ui-monospace, monospace; font-size: 12px; }
+    .muted { color: var(--text-tertiary); font-size: 12px; }
+    .text-primary { color: var(--text-primary); }
+
+    /* ── Auth Screen ── */
+    #auth-screen {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #auth-screen.hidden { display: none; }
+
+    .auth-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 40px 48px;
+      width: 100%;
+      max-width: 380px;
+      box-shadow: 0 4px 24px rgba(17,24,39,0.08);
+    }
+
+    .auth-card-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+
+    .auth-title { font-size: 15px; font-weight: 700; color: var(--text-primary); }
+    .auth-sub   { font-size: 11px; color: var(--text-tertiary); }
+
+    .auth-input {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      color: var(--text-primary);
+      background: var(--surface);
+      margin-bottom: 12px;
+      transition: border-color 0.12s;
+      display: block;
+    }
+    .auth-input:focus { border-color: var(--accent-blue); }
+
+    .auth-btn {
+      width: 100%;
+      padding: 10px;
+      background: var(--accent-blue);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: opacity 0.12s;
+    }
+    .auth-btn:hover { opacity: 0.9; }
+    .auth-btn:disabled { opacity: 0.6; cursor: default; }
+
+    .auth-hint {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+      line-height: 1.4;
+    }
+
+    .auth-error {
+      display: none;
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--accent-down);
+    }
+
+    .auth-sent {
+      display: none;
+      text-align: center;
+      padding: 8px 0;
+    }
+    .auth-sent-icon  { font-size: 32px; margin-bottom: 12px; }
+    .auth-sent-title { font-size: 14px; font-weight: 600; color: var(--text-primary); margin-bottom: 6px; }
+    .auth-sent-body  { font-size: 13px; color: var(--text-secondary); line-height: 1.45; }
+
+    .signout-btn {
+      display: none;
+      font-size: 12px;
+      color: var(--text-tertiary);
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: inherit;
+      padding: 4px 10px;
+      transition: background 0.1s, color 0.1s;
+    }
+    .signout-btn:hover { background: var(--bg); color: var(--text-primary); }
+
+    /* ── Home Dashboard (M3) ── */
+    .kpi-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 28px; }
+    .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; box-shadow: var(--shadow); }
+    .kpi-lbl { font-size: 10px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 7px; }
+    .kpi-val { font-size: 28px; font-weight: 600; color: var(--text-primary); line-height: 1; letter-spacing: -0.5px; }
+    .kpi-val.skeleton { background: #f3f4f6; border-radius: 5px; color: transparent; width: 80px; height: 32px; animation: shimmer 1.4s ease-in-out infinite; display: block; }
+    .kpi-sub { font-size: 11px; color: var(--text-tertiary); margin-top: 4px; }
+    .kpi-trend-up { font-size: 11px; color: var(--accent-up); margin-top: 4px; }
+    .kpi-trend-dn { font-size: 11px; color: var(--accent-down); margin-top: 4px; }
+    .home-section { margin-bottom: 28px; }
+    .col-right { text-align: right !important; }
+    .home-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 28px; }
+    .cost-card-inner { padding: 20px 24px; }
+    .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 11px; }
+    .bar-row:last-of-type { margin-bottom: 0; }
+    .bar-name { font-size: 12px; color: var(--text-primary); width: 96px; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar-track { flex: 1; height: 6px; background: var(--bg); border-radius: 3px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 3px; }
+    .bar-val { font-size: 12px; color: var(--text-secondary); width: 44px; text-align: right; flex-shrink: 0; }
+    .cost-total-line { display: flex; justify-content: space-between; font-size: 13px; border-top: 1px solid var(--border); margin-top: 14px; padding-top: 12px; }
+    .cost-total-line span:first-child { color: var(--text-secondary); }
+    .cost-total-line span:last-child { font-weight: 600; color: var(--text-primary); }
+    .activity-item { display: flex; align-items: center; gap: 12px; padding: 10px 20px; border-bottom: 1px solid #f9fafb; font-size: 13px; }
+    .activity-item:last-child { border-bottom: none; }
+    .activity-item:hover { background: var(--bg); }
+    .act-ico { width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 700; letter-spacing: .02em; flex-shrink: 0; }
+    .act-ico.cx  { background: #dbeafe; color: #1d4ed8; }
+    .act-ico.seo { background: #dcfce7; color: #15803d; }
+    .act-ico.sdr { background: #fef3c7; color: #b45309; }
+    .act-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .act-dot.ok  { background: #16a34a; }
+    .act-dot.err { background: #dc2626; }
+    .act-name-main { font-weight: 500; color: var(--text-primary); }
+    .act-meta-sub  { font-size: 11px; color: var(--text-secondary); margin-top: 1px; }
+    .act-cost-val  { font-size: 12px; color: var(--text-secondary); width: 52px; text-align: right; font-family: 'SF Mono','Fira Code',monospace; }
+    .act-time-val  { font-size: 11px; color: var(--text-tertiary); white-space: nowrap; }
+    .stag { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 4px; font-weight: 500; white-space: nowrap; }
+    .stag-live { background: #dcfce7; color: #15803d; }
+    .stag-test { background: #fef3c7; color: #b45309; }
+    .stag-plan { background: var(--bg); color: var(--text-tertiary); border: 1px solid var(--border); }
+    .team-tag { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 4px; font-weight: 500; }
+    .team-seo { background: #ede9fe; color: #6d28d9; }
+    .team-cx  { background: #dbeafe; color: #1e40af; }
+    .agent-name-cell { display: flex; align-items: center; gap: 8px; }
+    .sdot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .sdot-live { background: #16a34a; }
+    .sdot-test { background: #d97706; }
+    .sdot-plan { background: #9ca3af; }
+
+    /* ── M4: Agent Detail Layout ── */
+    .agent-layout {
+      display: flex;
+      height: calc(100vh - 56px);
+      overflow: hidden;
+    }
+
+    .agent-sidebar {
+      width: 200px;
+      min-width: 200px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+
+    .agent-sb-back {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 11px 14px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: color 0.1s;
+      user-select: none;
+    }
+    .agent-sb-back:hover { color: var(--text-primary); }
+
+    .agent-sb-header {
+      padding: 14px 14px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .agent-sb-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      flex-shrink: 0;
+      margin-bottom: 8px;
+    }
+
+    .agent-sb-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .agent-sb-sub {
+      font-size: 11px;
+      color: var(--text-tertiary);
+      margin-top: 2px;
+    }
+
+    .agent-sb-pill {
+      display: inline-block;
+      font-size: 9px;
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-weight: 600;
+      margin-top: 6px;
+    }
+
+    .agent-sb-tabs { padding: 8px 0; flex: 1; }
+
+    .ag-tab {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-family: inherit;
+      font-weight: 400;
+      color: var(--text-secondary);
+      background: transparent;
+      border: none;
+      border-left: 2px solid transparent;
+      cursor: pointer;
+      text-align: left;
+      transition: color 0.1s, background 0.1s;
+    }
+    .ag-tab:hover:not(.active) { color: var(--text-primary); background: var(--bg); }
+    .ag-tab.active {
+      color: var(--text-primary);
+      font-weight: 500;
+      background: var(--bg);
+      border-left-color: #534AB7;
+    }
+
+    .agent-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 28px;
+      background: var(--bg);
+    }
+
+    .ag-kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .scope-granted { display:inline-block; font-size:10px; padding:2px 7px; border-radius:3px; background:#dcfce7; color:#166534; font-weight:500; margin:2px; }
+    .scope-blocked  { display:inline-block; font-size:10px; padding:2px 7px; border-radius:3px; background:var(--bg); color:var(--text-tertiary); border:1px solid var(--border); margin:2px; }
+
+    .gw-type { display:inline-block; font-size:10px; padding:2px 7px; border-radius:3px; font-weight:500; }
+    .gw-phone   { background:#dbeafe; color:#1e40af; }
+    .gw-webhook { background:#f3e8ff; color:#6d28d9; }
+    .gw-backend { background:#dcfce7; color:#15803d; }
+    .gw-api     { background:#fef3c7; color:#b45309; }
+
+    .sk-badge { display:inline-block; font-size:10px; padding:2px 7px; border-radius:3px; font-weight:500; }
+    .sk-elevenlabs { background:#f3e8ff; color:#6d28d9; }
+    .sk-modal      { background:#dbeafe; color:#1e40af; }
+    .sk-anthropic  { background:#fce7f3; color:#be185d; }
+    .sk-custom     { background:#f1f5f9; color:#475569; }
+    .sk-dataforseo { background:#fef3c7; color:#b45309; }
+    .sk-google     { background:#dcfce7; color:#15803d; }
+    .sk-asana      { background:#fff7ed; color:#c2410c; }
+    .sk-twilio     { background:#fdf2f8; color:#9d174d; }
+    .sk-type       { font-size:10px; color:var(--text-tertiary); margin-left:4px; }
+
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 60px 20px;
+      color: var(--text-tertiary);
+      text-align: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .empty-state-title { font-size: 13px; font-weight: 500; color: var(--text-secondary); }
+    .empty-state-body  { font-size: 12px; }
+
+    /* ── App shell: main nav sidebar ── */
+    .app-body {
+      display: flex;
+      height: calc(100vh - 56px);
+      overflow: hidden;
+    }
+    .main-nav {
+      width: 196px;
+      min-width: 196px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+    .main-nav-section { padding: 10px 0 4px; }
+    .main-nav-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      padding: 6px 14px 4px;
+    }
+    .main-nav-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      border-left: 2px solid transparent;
+      transition: color 0.1s, background 0.1s;
+      user-select: none;
+    }
+    .main-nav-item:hover:not(.active):not(.disabled) {
+      color: var(--text-primary);
+      background: var(--bg);
+    }
+    .main-nav-item.active {
+      color: var(--text-primary);
+      background: var(--bg);
+      border-left-color: #534AB7;
+    }
+    .main-nav-item.disabled {
+      color: var(--text-tertiary);
+      cursor: default;
+      opacity: 0.55;
+    }
+    .main-nav-home { font-weight:600; padding:10px 14px; }
+    .main-nav-sub  { font-size:12px; padding:5px 14px 5px 22px; color:var(--text-secondary); }
+    .main-nav-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 6px 14px;
+    }
+    .app-content {
+      flex: 1;
+      overflow-y: auto;
+      background: var(--bg);
+    }
+
+    /* ── Detail side panel ── */
+    .dp-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.18);
+      z-index: 200; display: none;
+    }
+    .dp-panel {
+      position: fixed; top: 0; right: 0; bottom: 0;
+      width: 440px; max-width: 92vw;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      z-index: 201; overflow-y: auto;
+      transform: translateX(100%);
+      transition: transform .22s cubic-bezier(.4,0,.2,1);
+      display: flex; flex-direction: column;
+    }
+    .dp-panel.open { transform: translateX(0); }
+    .dp-header {
+      padding: 20px 22px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: flex-start; justify-content: space-between;
+      gap: 12px; position: sticky; top: 0; background: var(--surface); z-index: 1;
+    }
+    .dp-header-left { flex: 1; min-width: 0; }
+    .dp-close {
+      background: none; border: none; cursor: pointer;
+      font-size: 16px; color: var(--text-tertiary);
+      padding: 2px 4px; flex-shrink: 0; line-height: 1;
+    }
+    .dp-close:hover { color: var(--text-primary); }
+    .dp-title { font-size: 16px; font-weight: 600; color: var(--text-primary); margin: 6px 0 2px; }
+    .dp-sub   { font-size: 12px; color: var(--text-tertiary); }
+    .dp-body  { padding: 20px 22px; flex: 1; }
+    .dp-section { font-size: 10px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: .06em; margin: 20px 0 8px; }
+    .dp-section:first-child { margin-top: 0; }
+    .dp-desc  { font-size: 13px; color: var(--text-secondary); line-height: 1.55; }
+    .dp-agent-row {
+      padding: 10px 12px; border-radius: 6px;
+      background: var(--bg); border: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+    .dp-agent-name { font-size: 13px; font-weight: 500; color: var(--text-primary); }
+    .dp-agent-meta { font-size: 11px; color: var(--text-tertiary); margin-top: 2px; }
+    .dp-config {
+      margin-top: 8px; padding: 8px 10px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 4px; font-family: monospace; font-size: 11px;
+      color: var(--text-secondary); white-space: pre-wrap; word-break: break-all;
+    }
+    .dp-note { font-size: 11px; color: var(--text-tertiary); margin-top: 4px; font-style: italic; }
+    .dp-loading { padding: 32px; text-align: center; color: var(--text-tertiary); font-size: 13px; }
+    /* Tool type badges */
+    .tool-type-badge { display:inline-block; font-size:10px; padding:2px 7px; border-radius:3px; font-weight:500; }
+    .tt-platform      { background:#e0f2fe; color:#0369a1; }
+    .tt-database      { background:#dcfce7; color:#15803d; }
+    .tt-integration   { background:#fef3c7; color:#b45309; }
+    .tt-integraci-n   { background:#fef3c7; color:#b45309; }
+    .tt-mcp           { background:#f3e8ff; color:#7c3aed; }
+    .tt-webhook       { background:#fee2e2; color:#b91c1c; }
+    .tt-acci-n        { background:#ecfdf5; color:#059669; }
+    /* Skill category badge */
+    .sk-cat-badge { display:inline-block; font-size:10px; padding:2px 7px; border-radius:3px; font-weight:500; background:#f1f5f9; color:#475569; }
+    .sk-cat-conversacional { background:#eff6ff; color:#3b82f6; }
+    .sk-cat-operacional    { background:#f0fdf4; color:#16a34a; }
+    .sk-cat-analitico      { background:#faf5ff; color:#9333ea; }
+    .sk-cat-marca          { background:#fff7ed; color:#ea580c; }
+    /* Skill version badge */
+    .sk-version-badge { font-size:10px; padding:2px 6px; border-radius:3px; background:#f1f5f9; color:#64748b; font-family:monospace; }
+    /* Filter tabs for catalog views */
+    .catalog-filter-bar { display:flex; gap:4px; align-items:center; }
+    .filter-tab { background:transparent; border:1px solid var(--border); border-radius:5px; padding:3px 10px; font-size:12px; font-weight:500; color:var(--text-secondary); cursor:pointer; font-family:inherit; transition:all 0.1s; }
+    .filter-tab:hover { background:var(--bg); color:var(--text-primary); }
+    .filter-tab.active { background:var(--text-primary); border-color:var(--text-primary); color:#fff; }
+    .dp-meta-row { display:flex; align-items:baseline; gap:8px; margin-bottom:6px; }
+    .dp-meta-label { font-size:11px; font-weight:600; color:var(--text-tertiary); text-transform:uppercase; letter-spacing:.04em; min-width:36px; }
+    .dp-meta-val   { font-size:12px; color:var(--text-secondary); }
+    .dp-meta-link  { font-size:12px; color:var(--accent); text-decoration:none; }
+    .dp-meta-link:hover { text-decoration:underline; }
+    .dp-limits { font-size:12px; color:var(--text-secondary); line-height:1.5; margin-top:4px; padding:8px 10px; background:var(--surface); border-left:3px solid #f59e0b; border-radius:0 4px 4px 0; }
+    .dp-scopes-grid { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
+    .scope-pill { font-size:11px; padding:3px 8px; border-radius:4px; background:var(--surface); border:1px solid var(--border); color:var(--text-secondary); font-family:monospace; }
+    .dp-docs {
+      font-size: 13px; line-height: 1.6; color: var(--text-primary);
+      margin-top: 4px;
+    }
+    .dp-docs h2 { font-size: 14px; font-weight: 600; margin: 16px 0 6px; color: var(--text-primary); }
+    .dp-docs h3 { font-size: 13px; font-weight: 600; margin: 12px 0 4px; color: var(--text-secondary); }
+    .dp-docs p  { margin: 0 0 8px; }
+    .dp-docs ul, .dp-docs ol { padding-left: 18px; margin: 0 0 8px; }
+    .dp-docs li { margin-bottom: 3px; }
+    .dp-docs code {
+      font-family: monospace; font-size: 11px; padding: 1px 4px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 3px;
+    }
+    .dp-docs pre {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+      padding: 10px 12px; margin: 8px 0; overflow-x: auto;
+    }
+    .dp-docs pre code { background: none; border: none; padding: 0; font-size: 11px; white-space: pre; }
+    .dp-docs table { width: 100%; border-collapse: collapse; font-size: 12px; margin: 8px 0; }
+    .dp-docs th, .dp-docs td { padding: 5px 8px; border: 1px solid var(--border); text-align: left; }
+    .dp-docs th { background: var(--surface); font-weight: 600; }
+    .dp-docs strong { font-weight: 600; }
+
+    /* ── M5: Teams ── */
+    .teams-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .team-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); }
+    .team-card-hdr { padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.1s; }
+    .team-card-hdr:hover { background: var(--bg); }
+    .team-hdr-left { display: flex; align-items: center; gap: 10px; }
+    .team-ico { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+    .team-ico.cx  { background: #dbeafe; color: #1e40af; }
+    .team-ico.seo { background: #dcfce7; color: #15803d; }
+    .team-card-name { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+    .team-card-sub  { font-size: 11px; color: var(--text-tertiary); margin-top: 1px; }
+    .team-kpis { display: grid; grid-template-columns: repeat(3,1fr); border-bottom: 1px solid var(--border); }
+    .tkpi { padding: 12px 16px; border-right: 1px solid var(--border); }
+    .tkpi:last-child { border-right: none; }
+    .tkpi-lbl { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text-tertiary); margin-bottom: 5px; }
+    .tkpi-val { font-size: 22px; font-weight: 600; color: var(--text-primary); letter-spacing: -.5px; line-height: 1; }
+    .tkpi-sub { font-size: 10px; color: var(--text-tertiary); margin-top: 3px; }
+    .tkpi-val.skeleton { background: #f3f4f6; border-radius: 4px; color: transparent; width: 56px; height: 24px; animation: shimmer 1.4s ease-in-out infinite; display: block; }
+    .team-agent-row { display: flex; align-items: center; gap: 10px; padding: 9px 20px; border-bottom: 1px solid #f9fafb; cursor: pointer; transition: background 0.08s; }
+    .team-agent-row:last-child { border-bottom: none; }
+    .team-agent-row:hover { background: var(--bg); }
+    .ta-name { font-size: 12px; font-weight: 500; color: var(--text-primary); flex: 1; }
+    .ta-meta { font-size: 11px; color: var(--text-tertiary); }
+    .ta-chevron { font-size: 14px; color: var(--text-tertiary); }
+
+    /* ── M5: Team detail ── */
+    .team-detail-hdr { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+    .team-detail-ico { width: 44px; height: 44px; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; flex-shrink: 0; }
+    .team-detail-name { font-size: 20px; font-weight: 700; color: var(--text-primary); letter-spacing: -.3px; }
+    .team-detail-sub  { font-size: 12px; color: var(--text-tertiary); margin-top: 2px; }
+  </style>
+</head>
+<body>
+
+<!-- ── Auth Screen ── -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-card-header">
+      <div class="header-logo">SI</div>
+      <div>
+        <div class="auth-title">Soda Intelligence</div>
+        <div class="auth-sub">Agent Control Panel</div>
+      </div>
+    </div>
+    <div id="auth-form">
+      <div class="auth-hint">Ingresa tu email para recibir un enlace de acceso.</div>
+      <input id="auth-email" class="auth-input" type="email" placeholder="tu@email.com"
+             onkeydown="if(event.key==='Enter') sendMagicLink()">
+      <button id="auth-submit" class="auth-btn" onclick="sendMagicLink()">Enviar enlace →</button>
+      <div id="auth-error" class="auth-error"></div>
+    </div>
+    <div id="auth-sent" class="auth-sent">
+      <div class="auth-sent-icon">📬</div>
+      <div class="auth-sent-title">Revisa tu email</div>
+      <div class="auth-sent-body">Te enviamos un enlace de acceso. Puede tomar un momento en llegar.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Header ── -->
+<header class="header">
+  <div class="header-left">
+    <button class="back-btn" id="back-btn" onclick="navigate('#overview')">← Agentes</button>
+    <div class="header-logo">SI</div>
+    <div class="header-title-group">
+      <h1>Soda Intelligence</h1>
+      <div class="header-subtitle" id="header-subtitle">Agent Control Panel</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="last-updated" id="lastUpdated">—</span>
+    <div class="date-filter" id="date-filter-wrap">
+      <button class="date-btn" data-days="1">Hoy</button>
+      <button class="date-btn active" data-days="7">7 días</button>
+      <button class="date-btn" data-days="30">30 días</button>
+      <button class="date-btn" data-days="90">90 días</button>
+    </div>
+    <button class="signout-btn" id="signout-btn" onclick="signOut()">Salir</button>
+  </div>
+</header>
+
+<!-- ════════════════════════════════════════════════════════════
+     APP SHELL — main nav sidebar + content area
+     ════════════════════════════════════════════════════════════ -->
+<div class="app-body" id="app-body" style="display:none">
+
+  <!-- Main nav sidebar -->
+  <aside class="main-nav" id="main-nav">
+    <div class="main-nav-item main-nav-home" id="nav-dashboard" onclick="navigate('#overview')">Dashboard</div>
+    <div class="main-nav-divider"></div>
+    <div class="main-nav-section">
+      <div class="main-nav-label">Agentes</div>
+      <div class="main-nav-item" id="nav-agents" onclick="navigate('#agents')">Ver todos</div>
+      <div id="nav-agents-list"></div>
+    </div>
+    <div class="main-nav-divider"></div>
+    <div class="main-nav-section">
+      <div class="main-nav-label">Equipos</div>
+      <div class="main-nav-item" id="nav-teams" onclick="navigate('#teams')">Ver todos</div>
+      <div id="nav-teams-list"></div>
+    </div>
+    <div class="main-nav-divider"></div>
+    <div class="main-nav-section">
+      <div class="main-nav-label">Catálogo</div>
+      <div class="main-nav-item" id="nav-skills"    onclick="navigate('#skills')">Skills</div>
+      <div class="main-nav-item" id="nav-tools"     onclick="navigate('#tools')">Tools & Integ.</div>
+    </div>
+    <div class="main-nav-divider"></div>
+    <div class="main-nav-section">
+      <div class="main-nav-label">Infraestructura</div>
+      <div class="main-nav-item" id="nav-platforms" onclick="navigate('#platforms')">Plataformas</div>
+    </div>
+    <div class="main-nav-divider"></div>
+    <div class="main-nav-section">
+      <div class="main-nav-label">Sistema</div>
+      <div class="main-nav-item disabled">Monitor</div>
+      <div class="main-nav-item disabled">Settings</div>
+    </div>
+  </aside>
+
+  <!-- Content area: all main views render here -->
+  <div class="app-content" id="app-content">
+
+<!-- ════════════════════════════════════════════════════════════
+     VIEW: Home Dashboard (M3)
+     ════════════════════════════════════════════════════════════ -->
+<section id="view-overview" style="display:none">
+<main class="main">
+
+  <div class="error-bar" id="errorBar"></div>
+
+  <!-- Zone 1: KPI Status Bar -->
+  <div class="kpi-row">
+    <div class="kpi-card">
+      <div class="kpi-lbl">Agentes activos</div>
+      <div class="kpi-val skeleton" id="kpi-active">—</div>
+      <div class="kpi-sub" id="kpi-active-sub">de — activos</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-lbl">Costo del período</div>
+      <div class="kpi-val skeleton" id="kpi-cost">—</div>
+      <div class="kpi-sub" id="kpi-cost-sub">ElevenLabs + Modal</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-lbl">Llamadas</div>
+      <div class="kpi-val skeleton" id="kpi-calls">—</div>
+      <div class="kpi-sub">CX + SDR</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-lbl">Containment CX</div>
+      <div class="kpi-val skeleton" id="kpi-containment">—</div>
+      <div class="kpi-sub" id="kpi-containment-sub"></div>
+    </div>
+  </div>
+
+  <!-- Zone 2: Agents table -->
+  <div class="section-label">Agentes</div>
+  <div class="table-card home-section">
+    <div class="table-top">
+      <span class="table-top-title">Inventario</span>
+      <span class="count-pill" id="agents-count-pill">—</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Agente</th>
+          <th>Equipo</th>
+          <th>Plataforma</th>
+          <th class="col-right">Costo período</th>
+          <th>Última actividad</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="home-agents-tbody">
+        <tr class="empty-row"><td colspan="6">Cargando...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Zone 3: Cost breakdown -->
+  <div class="section-label">Costos</div>
+  <div class="home-two-col">
+    <div class="table-card">
+      <div class="cost-card-inner">
+        <div class="chart-title" style="margin-bottom:16px">Por proveedor</div>
+        <div id="cost-by-provider"><div class="muted" style="font-size:12px">Cargando...</div></div>
+        <div class="cost-total-line"><span>Total</span><span id="cost-grand-total">—</span></div>
+      </div>
+    </div>
+    <div class="table-card">
+      <div class="cost-card-inner">
+        <div class="chart-title" style="margin-bottom:16px">Por agente</div>
+        <div id="cost-by-agent"><div class="muted" style="font-size:12px">Cargando...</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Zone 4: Recent activity -->
+  <div class="section-label">Actividad reciente</div>
+  <div class="table-card" style="margin-bottom:0">
+    <div class="table-top">
+      <span class="table-top-title">Últimas actividades</span>
+    </div>
+    <div id="activity-feed">
+      <div style="padding:36px;text-align:center;color:var(--text-tertiary);font-size:13px">Cargando...</div>
+    </div>
+  </div>
+
+</main>
+</section>
+
+
+<!-- ════════════════════════════════════════════════════════════
+     VIEW: CX Agent Detail
+     ════════════════════════════════════════════════════════════ -->
+<section id="view-cx" style="display:none">
+<main class="main">
+
+  <div class="error-bar" id="cx-errorBar"></div>
+
+  <!-- Agent identity -->
+  <div class="detail-agent-header">
+    <div class="detail-agent-icon agent-icon cx" style="width:44px;height:44px;font-size:13px;">CX</div>
+    <div>
+      <div class="detail-agent-name">CX Agent</div>
+      <div class="detail-agent-sub">ElevenLabs · Twilio · Soda</div>
+    </div>
+    <span class="pill pill-live" style="margin-left:8px;">Live</span>
+  </div>
+
+  <!-- Hero metrics -->
+  <div class="detail-hero">
+    <div class="detail-hero-card">
+      <div class="metric-label">Llamadas</div>
+      <div class="metric-value skeleton" id="cx-d-calls">—</div>
+    </div>
+    <div class="detail-hero-card">
+      <div class="metric-label">Containment</div>
+      <div class="metric-value skeleton" id="cx-d-containment">—</div>
+    </div>
+    <div class="detail-hero-card">
+      <div class="metric-label">Costo total</div>
+      <div class="metric-value skeleton" id="cx-d-cost">—</div>
+    </div>
+    <div class="detail-hero-card">
+      <div class="metric-label">Escaladas</div>
+      <div class="metric-value skeleton" id="cx-d-escalated">—</div>
+    </div>
+    <div class="detail-hero-card">
+      <div class="metric-label">Duración avg</div>
+      <div class="metric-value skeleton" id="cx-d-duration">—</div>
+    </div>
+  </div>
+
+  <!-- CX Charts -->
+  <div class="section-label">Tendencias</div>
+  <div class="charts-grid" style="margin-bottom:32px;">
+    <div class="chart-card">
+      <div class="chart-header">
+        <span class="chart-title">Llamadas por día</span>
+        <span class="chart-note" id="cx-calls-chart-note">—</span>
+      </div>
+      <canvas id="cxCallsChart" height="150"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <span class="chart-title">Containment % por día</span>
+        <span class="chart-note" id="cx-contain-chart-note">—</span>
+      </div>
+      <canvas id="cxContainChart" height="150"></canvas>
+    </div>
+  </div>
+
+  <!-- CX Calls Table -->
+  <div class="table-section">
+    <div class="section-label">Llamadas recientes</div>
+    <div class="table-card">
+      <div class="table-top">
+        <span class="table-top-title">Llamadas</span>
+        <span class="count-pill" id="cx-d-count">—</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Hora</th>
+            <th>Duración</th>
+            <th>Estado</th>
+            <th>Costo</th>
+            <th>Razón escalación</th>
+            <th>Ver</th>
+          </tr>
+        </thead>
+        <tbody id="cx-d-tbody">
+          <tr class="empty-row"><td colspan="6">Cargando...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+</section>
+
+
+<!-- ════════════════════════════════════════════════════════════
+     VIEW: SEO Agent Detail
+     ════════════════════════════════════════════════════════════ -->
+<section id="view-seo" style="display:none">
+<main class="main">
+
+  <div class="error-bar" id="seo-errorBar"></div>
+
+  <!-- Agent identity -->
+  <div class="detail-agent-header">
+    <div class="detail-agent-icon agent-icon seo" style="width:44px;height:44px;font-size:13px;">SEO</div>
+    <div>
+      <div class="detail-agent-name">SEO Agent</div>
+      <div class="detail-agent-sub">Modal · Langfuse · Supabase</div>
+    </div>
+    <span class="pill pill-live" style="margin-left:8px;">Live</span>
+    <span class="error-pill" id="seo-d-error-pill" style="display:none;margin-left:6px;"></span>
+  </div>
+
+  <!-- Hero metrics -->
+  <div class="detail-hero">
+    <div class="detail-hero-card">
+      <div class="metric-label">Runs</div>
+      <div class="metric-value skeleton" id="seo-d-runs">—</div>
+    </div>
+    <div class="detail-hero-card">
+      <div class="metric-label">Éxito %</div>
+      <div class="metric-value skeleton" id="seo-d-success">—</div>
+    </div>
+    <div class="detail-hero-card">
+      <div class="metric-label">Costo total</div>
+      <div class="metric-value skeleton" id="seo-d-cost">—</div>
+    </div>
+    <div class="detail-hero-card">
+      <div class="metric-label">Errores</div>
+      <div class="metric-value skeleton" id="seo-d-errors">—</div>
+    </div>
+    <div class="detail-hero-card">
+      <div class="metric-label">Duración avg</div>
+      <div class="metric-value skeleton" id="seo-d-duration">—</div>
+    </div>
+  </div>
+
+  <!-- SEO Charts -->
+  <div class="section-label">Tendencias</div>
+  <div class="charts-grid" style="margin-bottom:32px;">
+    <div class="chart-card">
+      <div class="chart-header">
+        <span class="chart-title">Costo por día</span>
+        <span class="chart-note" id="seo-cost-chart-note">—</span>
+      </div>
+      <canvas id="seoCostChart" height="150"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <span class="chart-title">Éxito % por día</span>
+        <span class="chart-note" id="seo-success-chart-note">—</span>
+      </div>
+      <canvas id="seoSuccessChart" height="150"></canvas>
+    </div>
+  </div>
+
+  <!-- SEO Runs Table -->
+  <div class="table-section">
+    <div class="section-label">Runs recientes</div>
+    <div class="table-card">
+      <div class="table-top">
+        <span class="table-top-title">Runs</span>
+        <span class="count-pill" id="seo-d-count">—</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Hora</th>
+            <th>Estado</th>
+            <th>Duración</th>
+            <th>Costo</th>
+            <th>Resumen</th>
+            <th>Trace</th>
+          </tr>
+        </thead>
+        <tbody id="seo-d-tbody">
+          <tr class="empty-row"><td colspan="6">Cargando...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+</section>
+
+
+<!-- ════════════════════════════════════════════════════════════
+     VIEW: Agents List
+     ════════════════════════════════════════════════════════════ -->
+<section id="view-agents" style="display:none">
+<main class="main">
+
+  <div class="section-label">Todos los agentes</div>
+  <div class="table-card home-section" style="margin-bottom:0">
+    <div class="table-top">
+      <span class="table-top-title">Inventario</span>
+      <span class="count-pill" id="agents-list-count">—</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Agente</th>
+          <th>Equipo</th>
+          <th>Plataforma</th>
+          <th class="col-right">Costo período</th>
+          <th>Última actividad</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="agents-list-tbody">
+        <tr class="empty-row"><td colspan="6">Cargando...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</main>
+</section>
+
+
+<!-- ════════════════════════════════════════════════════════════
+     VIEW: Teams Overview (M5)
+     ════════════════════════════════════════════════════════════ -->
+<section id="view-teams" style="display:none">
+<main class="main">
+  <div id="teams-grid" class="teams-grid">
+    <!-- rendered by renderTeamsOverview() -->
+  </div>
+</main>
+</section>
+
+
+<!-- ════════════════════════════════════════════════════════════
+     VIEW: Team Detail (M5)
+     ════════════════════════════════════════════════════════════ -->
+<section id="view-team" style="display:none">
+<main class="main">
+
+  <div class="team-detail-hdr">
+    <div class="team-detail-ico team-ico cx" id="team-d-icon">—</div>
+    <div>
+      <div class="team-detail-name" id="team-d-name">—</div>
+      <div class="team-detail-sub"  id="team-d-sub">—</div>
+    </div>
+    <span class="pill pill-live" style="margin-left:8px" id="team-d-pill">Activo</span>
+  </div>
+
+  <!-- Team aggregate KPIs -->
+  <div class="ag-kpi-row" style="margin-bottom:28px">
+    <div class="kpi-card"><div class="kpi-lbl" id="td-kpi1-lbl">—</div><div class="kpi-val skeleton" id="td-kpi1">—</div><div class="kpi-sub" id="td-kpi1-sub"></div></div>
+    <div class="kpi-card"><div class="kpi-lbl" id="td-kpi2-lbl">—</div><div class="kpi-val skeleton" id="td-kpi2">—</div><div class="kpi-sub" id="td-kpi2-sub"></div></div>
+    <div class="kpi-card"><div class="kpi-lbl" id="td-kpi3-lbl">—</div><div class="kpi-val skeleton" id="td-kpi3">—</div><div class="kpi-sub" id="td-kpi3-sub"></div></div>
+    <div class="kpi-card"><div class="kpi-lbl" id="td-kpi4-lbl">—</div><div class="kpi-val skeleton" id="td-kpi4">—</div><div class="kpi-sub" id="td-kpi4-sub"></div></div>
+  </div>
+
+  <!-- Agents in this team -->
+  <div class="section-label">Agentes</div>
+  <div class="table-card home-section">
+    <table>
+      <thead>
+        <tr>
+          <th>Agente</th>
+          <th>Plataforma</th>
+          <th class="col-right">Costo período</th>
+          <th>Última actividad</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="team-d-agents-tbody">
+        <tr class="empty-row"><td colspan="6">Cargando...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Activity feed -->
+  <div class="section-label" style="margin-top:4px">Actividad reciente</div>
+  <div class="table-card" style="margin-bottom:0">
+    <div class="table-top"><span class="table-top-title">Últimas actividades del equipo</span></div>
+    <div id="team-d-activity">
+      <div style="padding:36px;text-align:center;color:var(--text-tertiary);font-size:13px">Cargando...</div>
+    </div>
+  </div>
+
+</main>
+</section>
+
+<!-- ════════════════════════════════════════════════════════════
+     VIEW: Skills Catalog
+     ════════════════════════════════════════════════════════════ -->
+<section id="view-skills" style="display:none">
+<main class="main">
+
+  <div class="section-label">Skills — <span style="color:var(--text-tertiary);font-weight:400">documentos de instrucciones para los agentes</span></div>
+  <div class="table-card" style="margin-bottom:0">
+    <div class="table-top">
+      <span class="table-top-title">Skills</span>
+      <span class="count-pill" id="skills-catalog-count">—</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Skill</th>
+          <th>Versión</th>
+          <th>Categoría</th>
+          <th>Agentes</th>
+        </tr>
+      </thead>
+      <tbody id="skills-catalog-tbody">
+        <tr class="empty-row"><td colspan="4">Cargando...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</main>
+</section>
+
+
+<!-- ════════════════════════════════════════════════════════════
+     VIEW: Tools Catalog
+     ════════════════════════════════════════════════════════════ -->
+<section id="view-tools" style="display:none">
+<main class="main">
+
+  <div class="section-label">Tools & Integraciones — <span style="color:var(--text-tertiary);font-weight:400">capacidades ejecutables disponibles</span></div>
+  <div class="table-card" style="margin-bottom:0">
+    <div class="table-top">
+      <span class="table-top-title">Tools</span>
+      <span class="count-pill" id="tools-catalog-count">—</span>
+      <div class="catalog-filter-bar" style="margin-left:auto">
+        <button class="filter-tab active" data-filter="todas"        onclick="filterTools(this)">Todas</button>
+        <button class="filter-tab"        data-filter="acción"       onclick="filterTools(this)">Acciones</button>
+        <button class="filter-tab"        data-filter="integración"  onclick="filterTools(this)">Integraciones</button>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Tool</th>
+          <th>Proveedor</th>
+          <th>Tipo</th>
+          <th>Scopes disponibles</th>
+          <th>Agentes</th>
+        </tr>
+      </thead>
+      <tbody id="tools-catalog-tbody">
+        <tr class="empty-row"><td colspan="5">Cargando...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</main>
+</section>
+
+
+<!-- ════════════════════════════════════════════════════════════
+     VIEW: Platforms Catalog
+     ════════════════════════════════════════════════════════════ -->
+<section id="view-platforms" style="display:none">
+<main class="main">
+
+  <div class="section-label">Plataformas — <span style="color:var(--text-tertiary);font-weight:400">infraestructura del stack de agentes</span></div>
+  <div class="table-card" style="margin-bottom:0">
+    <div class="table-top">
+      <span class="table-top-title">Plataformas</span>
+      <span class="count-pill" id="platforms-catalog-count">—</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Plataforma</th>
+          <th>Tipo</th>
+          <th>Status</th>
+          <th>Docs</th>
+        </tr>
+      </thead>
+      <tbody id="platforms-catalog-tbody">
+        <tr class="empty-row"><td colspan="4">Cargando...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</main>
+</section>
+
+
+</div><!-- /app-content -->
+</div><!-- /app-body -->
+
+
+<!-- ════════════════════════════════════════════════════════════
+     VIEW: Agent Detail (M4) — genérico para cualquier agente
+     ════════════════════════════════════════════════════════════ -->
+<section id="view-agent" style="display:none">
+<div class="agent-layout">
+
+  <!-- ── Sidebar ── -->
+  <aside class="agent-sidebar">
+    <div class="agent-sb-back" onclick="navigate('#overview')">← Agentes</div>
+    <div class="agent-sb-header">
+      <div class="agent-sb-icon agent-icon cx" id="ag-sb-icon">?</div>
+      <div class="agent-sb-name" id="ag-sb-name">—</div>
+      <div class="agent-sb-sub"  id="ag-sb-sub">—</div>
+      <div class="agent-sb-pill" id="ag-sb-pill" style="display:none">Live</div>
+    </div>
+    <nav class="agent-sb-tabs">
+      <button class="ag-tab active" onclick="agTab(this,'performance')">Performance</button>
+      <button class="ag-tab" onclick="agTab(this,'overview')">Overview</button>
+      <button class="ag-tab" onclick="agTab(this,'prompt')">System prompt</button>
+      <button class="ag-tab" onclick="agTab(this,'tools')">Tools</button>
+      <button class="ag-tab" onclick="agTab(this,'gateways')">Gateways</button>
+      <button class="ag-tab" onclick="agTab(this,'skills')">Skills</button>
+    </nav>
+  </aside>
+
+  <!-- ── Tab content ── -->
+  <div class="agent-content">
+
+    <!-- PERFORMANCE -->
+    <div class="ag-panel" id="ag-panel-performance">
+      <div class="section-label" id="ag-perf-period">Performance</div>
+      <div class="ag-kpi-row">
+        <div class="kpi-card"><div class="kpi-lbl" id="ag-kpi1-lbl">—</div><div class="kpi-val skeleton" id="ag-kpi1">—</div><div class="kpi-sub" id="ag-kpi1-sub"></div></div>
+        <div class="kpi-card"><div class="kpi-lbl" id="ag-kpi2-lbl">—</div><div class="kpi-val skeleton" id="ag-kpi2">—</div><div class="kpi-sub" id="ag-kpi2-sub"></div></div>
+        <div class="kpi-card"><div class="kpi-lbl" id="ag-kpi3-lbl">—</div><div class="kpi-val skeleton" id="ag-kpi3">—</div><div class="kpi-sub" id="ag-kpi3-sub"></div></div>
+        <div class="kpi-card"><div class="kpi-lbl" id="ag-kpi4-lbl">—</div><div class="kpi-val skeleton" id="ag-kpi4">—</div><div class="kpi-sub" id="ag-kpi4-sub"></div></div>
+      </div>
+      <div class="charts-grid" style="margin-bottom:24px">
+        <div class="chart-card">
+          <div class="chart-header">
+            <span class="chart-title" id="ag-chart1-title">—</span>
+            <span class="chart-note"  id="ag-chart1-note">—</span>
+          </div>
+          <canvas id="agChart1" height="150"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header">
+            <span class="chart-title" id="ag-chart2-title">—</span>
+            <span class="chart-note"  id="ag-chart2-note">—</span>
+          </div>
+          <canvas id="agChart2" height="150"></canvas>
+        </div>
+      </div>
+      <div class="table-card">
+        <div class="table-top">
+          <span class="table-top-title" id="ag-table-title">—</span>
+          <span class="count-pill"      id="ag-table-count">—</span>
+        </div>
+        <table>
+          <thead><tr id="ag-table-head"></tr></thead>
+          <tbody id="ag-table-tbody"><tr class="empty-row"><td>Cargando...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- OVERVIEW -->
+    <div class="ag-panel" id="ag-panel-overview" style="display:none">
+      <div class="section-label">Overview</div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin-bottom:16px;font-size:13px;color:var(--text-secondary);line-height:1.6" id="ag-description">—</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px" id="ag-meta-grid"></div>
+    </div>
+
+    <!-- SYSTEM PROMPT -->
+    <div class="ag-panel" id="ag-panel-prompt" style="display:none">
+      <div class="section-label">System prompt</div>
+      <div id="ag-prompt-wrap"></div>
+    </div>
+
+    <!-- TOOLS -->
+    <div class="ag-panel" id="ag-panel-tools" style="display:none">
+      <div class="section-label">Tools &amp; permisos — <span style="color:#15803d">verde = concedido</span> · <span style="color:var(--text-tertiary)">gris = bloqueado</span></div>
+      <div class="table-card">
+        <table>
+          <thead><tr><th>Tool</th><th>Scopes</th></tr></thead>
+          <tbody id="ag-tools-tbody"><tr class="empty-row"><td colspan="2">Cargando...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- GATEWAYS -->
+    <div class="ag-panel" id="ag-panel-gateways" style="display:none">
+      <div class="section-label">Gateways</div>
+      <div class="table-card">
+        <table>
+          <thead><tr><th>Tipo</th><th>Nombre</th><th>Proveedor</th><th>Status</th></tr></thead>
+          <tbody id="ag-gateways-tbody"><tr class="empty-row"><td colspan="4">Cargando...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SKILLS -->
+    <div class="ag-panel" id="ag-panel-skills" style="display:none">
+      <div class="section-label">Skills — <span style="color:var(--text-tertiary);font-weight:400">capacidades funcionales del agente</span></div>
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Skill</th>
+              <th>Proveedor</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody id="ag-skills-tbody">
+            <tr class="empty-row"><td colspan="3">Cargando...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+</section>
+
+
+<script>
+  // ── Config ────────────────────────────────────────────────────────────────
+  const SUPABASE_URL     = 'https://cvmvsmqstuylohroztyg.supabase.co'
+  const SUPABASE_KEY     = 'sb_publishable_7M3ETPR5zJZ5FXM_48cAag_Ht1DMLH3'
+  const LANGFUSE_PROJECT = 'cmqbeu20s01z8ad0dajmfdz6f'
+
+  const { createClient } = supabase
+  const sb = createClient(SUPABASE_URL, SUPABASE_KEY)
+
+  let activeDays     = 7
+  let cxCache        = null
+  let seoCache       = null
+  let agentsRegistry = null   // cached for session lifetime — agents don't change with date filter
+  let isAuthenticated = false
+
+  // Allowlist — only these emails can authenticate.
+  // To add a team member: add their email here and redeploy.
+  const ALLOWED_EMAILS = [
+    'bermanmt@gmail.com',
+    'alicia.ortiz@consoda.com',
+  ]
+
+  // Chart instances — overview
+  let costChartInst = null
+  let containmentChartInst = null
+  // Chart instances — CX detail
+  let cxCallsChartInst = null
+  let cxContainChartInst = null
+  // Chart instances — SEO detail
+  let seoCostChartInst = null
+  let seoSuccessChartInst = null
+
+  // ── Helpers ───────────────────────────────────────────────────────────────
+
+  function dateRange(days) {
+    const end   = new Date()
+    const start = new Date()
+    if (days === 1) {
+      start.setHours(0, 0, 0, 0)
+    } else {
+      start.setDate(start.getDate() - days)
+    }
+    return { start: start.toISOString(), end: end.toISOString() }
+  }
+
+  function fmtTime(iso) {
+    if (!iso) return '—'
+    const d = new Date(iso)
+    return d.toLocaleDateString('es-PR', { month: 'short', day: 'numeric' })
+         + ' '
+         + d.toLocaleTimeString('es-PR', { hour: '2-digit', minute: '2-digit' })
+  }
+
+  function fmtSecs(secs) {
+    if (secs == null) return '—'
+    if (secs < 60) return `${Math.round(secs)}s`
+    return `${Math.floor(secs / 60)}m ${Math.round(secs % 60)}s`
+  }
+
+  function fmtMs(ms) { return fmtSecs(ms == null ? null : ms / 1000) }
+
+  function fmtUSD(v) { return v == null ? '—' : '$' + Number(v).toFixed(4) }
+
+  function avg(arr) { return arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null }
+
+  function unSkeleton(...ids) {
+    ids.forEach(id => document.getElementById(id)?.classList.remove('skeleton'))
+  }
+
+  function showError(barId, msg) {
+    const el = document.getElementById(barId)
+    if (!el) return
+    el.textContent = msg
+    el.style.display = 'block'
+  }
+
+  function badge(cls, label) {
+    return `<span class="badge ${cls}">${label}</span>`
+  }
+
+  function dayLabels(days) {
+    const labels = []
+    for (let i = days - 1; i >= 0; i--) {
+      const d = new Date()
+      d.setDate(d.getDate() - i)
+      labels.push(d.toISOString().slice(0, 10))
+    }
+    return labels
+  }
+
+  function fmtDay(iso) {
+    const d = new Date(iso + 'T12:00:00')
+    return d.toLocaleDateString('es-PR', { month: 'short', day: 'numeric' })
+  }
+
+  function initChartDefaults() {
+    Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif'
+    Chart.defaults.color = '#6b7280'
+  }
+
+  function destroyChart(inst) { if (inst) { try { inst.destroy() } catch(e) {} } }
+
+  // ── Home Dashboard (M3) ──────────────────────────────────────────────────
+
+  const TEAM_MAP = {
+    'cx-agent':      { team:'CX Team',  teamCls:'team-cx',  iconCls:'cx',  iconLbl:'CX'  },
+    'sdr-agent':     { team:'CX Team',  teamCls:'team-cx',  iconCls:'sdr', iconLbl:'SDR' },
+    'seo-research':  { team:'SEO Team', teamCls:'team-seo', iconCls:'seo', iconLbl:'RES' },
+    'seo-technical': { team:'SEO Team', teamCls:'team-seo', iconCls:'seo', iconLbl:'TEC' },
+    'seo-content':   { team:'SEO Team', teamCls:'team-seo', iconCls:'seo', iconLbl:'CON' },
+    'seo-analytics': { team:'SEO Team', teamCls:'team-seo', iconCls:'seo', iconLbl:'ANA' },
+    'claims-agent':  { team:'—',        teamCls:'',          iconCls:'cx',  iconLbl:'CLM' },
+  }
+
+  const STATUS_DOT_CLS = { live:'sdot-live', coming_soon:'sdot-test', planning:'sdot-plan' }
+  const STATUS_TAG_FN  = s => ({
+    live:        '<span class="stag stag-live">Live</span>',
+    coming_soon: '<span class="stag stag-test">Testing</span>',
+    planning:    '<span class="stag stag-plan">Planning</span>',
+  }[s] || '<span class="stag stag-plan">—</span>')
+
+  function fmtRelTime(iso) {
+    if (!iso) return '—'
+    const diff = Date.now() - new Date(iso).getTime()
+    const min  = Math.floor(diff / 60000)
+    if (min < 1)  return 'ahora'
+    if (min < 60) return `hace ${min} min`
+    const hrs = Math.floor(min / 60)
+    if (hrs < 24) return `hace ${hrs}h`
+    return fmtDay(iso.slice(0,10))
+  }
+
+  function renderHomeKPIs(agents, cxData, runsData) {
+    const live    = agents.filter(a => a.status === 'live').length
+    const nonArch = agents.filter(a => a.status !== 'archived').length
+    const total   = cxData.reduce((s,r) => s + (r.cost_usd||0), 0)
+                  + runsData.reduce((s,r) => s + (r.cost_usd||0), 0)
+    const calls    = cxData.length
+    const resolved = cxData.filter(r => r.resolved).length
+    const contain  = calls > 0 ? Math.round((resolved/calls)*100) : null
+
+    document.getElementById('kpi-active').textContent      = live
+    document.getElementById('kpi-active-sub').textContent  = `de ${nonArch} sin archivar`
+    document.getElementById('kpi-cost').textContent        = '$' + total.toFixed(2)
+    document.getElementById('kpi-calls').textContent       = calls
+    document.getElementById('kpi-containment').textContent = contain != null ? contain + '%' : '—'
+    document.getElementById('kpi-containment-sub').textContent = resolved + ' contenidas'
+    ;['kpi-active','kpi-cost','kpi-calls','kpi-containment'].forEach(id =>
+      document.getElementById(id)?.classList.remove('skeleton'))
+  }
+
+  const SEO_IDS = ['seo-research','seo-technical','seo-content','seo-analytics']
+
+  function renderHomeAgentsTable(agents, cxData, runsData) {
+    const cxCost   = cxData.reduce((s,r) => s + (r.cost_usd||0), 0)
+    const runsCost = runsData.reduce((s,r) => s + (r.cost_usd||0), 0)
+    const lastCX   = cxData.length   ? cxData[0].called_at   : null
+    const lastRun  = runsData.length ? runsData[0].run_at    : null
+
+    const visible = agents.filter(a => a.status !== 'archived')
+    document.getElementById('agents-count-pill').textContent = visible.length + ' agentes'
+
+    const seoCount = visible.filter(a => SEO_IDS.includes(a.id)).length || 1
+
+    const rows = visible.map(a => {
+      const tm      = TEAM_MAP[a.id] || { team:'—', teamCls:'', iconCls:'cx', iconLbl:a.icon_label||'?' }
+      const dotCls  = STATUS_DOT_CLS[a.status] || 'sdot-plan'
+      const stack   = (a.tech_stack||[]).join(' · ')
+
+      let costStr = '<span class="muted">—</span>'
+      if (a.id === 'cx-agent')           costStr = `<span class="mono">$${cxCost.toFixed(2)}</span>`
+      else if (SEO_IDS.includes(a.id))  costStr = `<span class="mono">~$${(runsCost/seoCount).toFixed(2)}</span>`
+
+      let lastStr = '<span class="muted">—</span>'
+      if      (a.id === 'cx-agent' && lastCX)        lastStr = fmtRelTime(lastCX)
+      else if (SEO_IDS.includes(a.id) && lastRun)    lastStr = fmtRelTime(lastRun)
+
+      const teamTag = tm.teamCls
+        ? `<span class="team-tag ${tm.teamCls}">${tm.team}</span>`
+        : `<span class="muted">—</span>`
+
+      const clickAttr = a.detail_hash ? `style="cursor:pointer" onclick="navigate('${a.detail_hash}')"` : ''
+
+      return `<tr ${clickAttr}>
+        <td>
+          <div class="agent-name-cell">
+            <div class="sdot ${dotCls}"></div>
+            <div class="agent-icon ${tm.iconCls}" style="width:26px;height:26px;font-size:8px;border-radius:6px;letter-spacing:0">${tm.iconLbl}</div>
+            <span class="text-primary" style="font-size:13px;font-weight:500">${a.name}</span>
+          </div>
+        </td>
+        <td>${teamTag}</td>
+        <td class="muted">${stack||'—'}</td>
+        <td style="text-align:right">${costStr}</td>
+        <td class="muted">${lastStr}</td>
+        <td>${STATUS_TAG_FN(a.status)}</td>
+      </tr>`
+    })
+
+    document.getElementById('home-agents-tbody').innerHTML =
+      rows.join('') || '<tr class="empty-row"><td colspan="6">Sin agentes</td></tr>'
+  }
+
+  function barRowHTML(name, amount, maxAmount, color) {
+    const pct = maxAmount > 0 ? Math.round((amount/maxAmount)*100) : 0
+    return `<div class="bar-row">
+      <span class="bar-name">${name}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${color}"></div></div>
+      <span class="bar-val">$${amount.toFixed(0)}</span>
+    </div>`
+  }
+
+  const AGENT_CLR = { cx:'#534AB7', seo:'#1D9E75', sdr:'#EF9F27', default:'#9ca3af' }
+
+  function renderHomeCosts(agents, cxData, runsData) {
+    const cxCost   = cxData.reduce((s,r) => s + (r.cost_usd||0), 0)
+    const runsCost = runsData.reduce((s,r) => s + (r.cost_usd||0), 0)
+    const total    = cxCost + runsCost
+
+    // By provider
+    const provRows = [
+      { name:'ElevenLabs', amount:cxCost,   color:'#534AB7' },
+      { name:'Modal',      amount:runsCost,  color:'#1D9E75' },
+    ].filter(p => p.amount > 0)
+    const maxProv = Math.max(...provRows.map(p => p.amount), 0.01)
+    document.getElementById('cost-by-provider').innerHTML =
+      provRows.map(p => barRowHTML(p.name, p.amount, maxProv, p.color)).join('')
+      || '<div class="muted" style="font-size:12px">Sin datos</div>'
+    document.getElementById('cost-grand-total').textContent = '$' + total.toFixed(2)
+
+    // By agent (approximate for SEO — split evenly)
+    const visible   = agents.filter(a => a.status !== 'archived')
+    const seoCount  = visible.filter(a => SEO_IDS.includes(a.id)).length || 1
+    const perSEO    = runsCost / seoCount
+    const agentRows = visible
+      .map(a => {
+        let amount = 0
+        if (a.id === 'cx-agent')         amount = cxCost
+        else if (SEO_IDS.includes(a.id)) amount = perSEO
+        return { name:a.name, amount, cls:(TEAM_MAP[a.id]||{}).iconCls||'default' }
+      })
+      .filter(a => a.amount > 0.001)
+      .sort((a,b) => b.amount - a.amount)
+    const maxAgent = Math.max(...agentRows.map(a => a.amount), 0.01)
+    document.getElementById('cost-by-agent').innerHTML =
+      agentRows.map(a => barRowHTML(a.name, a.amount, maxAgent, AGENT_CLR[a.cls]||AGENT_CLR.default)).join('')
+      || '<div class="muted" style="font-size:12px">Sin datos</div>'
+  }
+
+  function renderHomeActivity(cxData, runsData) {
+    const calls = cxData.slice(0,5).map(r => ({
+      icon:'cx', lbl:'CX',
+      name:'CX Soda — llamada inbound',
+      meta: fmtSecs(r.duration_secs) + ' · ' + (r.resolved ? 'contenida' : 'escalada'),
+      cost:r.cost_usd, ts:r.called_at, ok:r.resolved,
+    }))
+    const runs = runsData.slice(0,5).map(r => ({
+      icon:'seo', lbl:'SEO',
+      name:'SEO Agent — run',
+      meta: r.output_summary || r.error_message || r.status || '—',
+      cost:r.cost_usd, ts:r.run_at, ok:['success','completed'].includes(r.status),
+    }))
+
+    const all = [...calls,...runs]
+      .filter(x => x.ts)
+      .sort((a,b) => new Date(b.ts) - new Date(a.ts))
+      .slice(0,8)
+
+    if (!all.length) {
+      document.getElementById('activity-feed').innerHTML =
+        '<div style="padding:36px;text-align:center;color:var(--text-tertiary);font-size:13px">Sin actividad en este período</div>'
+      return
+    }
+
+    document.getElementById('activity-feed').innerHTML = all.map(item => `
+      <div class="activity-item">
+        <div class="act-ico ${item.icon}">${item.lbl}</div>
+        <div style="flex:1;min-width:0">
+          <div class="act-name-main">${item.name}</div>
+          <div class="act-meta-sub">${item.meta}</div>
+        </div>
+        <div class="act-dot ${item.ok?'ok':'err'}"></div>
+        <div class="act-cost-val">${item.cost != null ? '$'+Number(item.cost).toFixed(4) : '—'}</div>
+        <div class="act-time-val">${fmtRelTime(item.ts)}</div>
+      </div>`).join('')
+  }
+
+  async function loadHomeData() {
+    document.getElementById('errorBar').style.display = 'none'
+    document.getElementById('lastUpdated').textContent = 'Actualizando...'
+    const { start, end } = dateRange(activeDays)
+
+    const [agRes, cxRes, runRes] = await Promise.all([
+      sb.from('agents').select('*').neq('status','archived'),
+      sb.from('cx_calls')
+        .select('called_at, duration_secs, resolved, cost_usd, escalation_reason, elevenlabs_data')
+        .gte('called_at', start).lte('called_at', end)
+        .order('called_at', { ascending: false }).limit(200),
+      sb.from('agent_runs')
+        .select('run_at, status, duration_ms, cost_usd, output_summary, error_message, langfuse_trace_id')
+        .gte('run_at', start).lte('run_at', end)
+        .order('run_at', { ascending: false }).limit(200),
+    ])
+
+    if (agRes.error)  { showError('errorBar', 'Agents: ' + agRes.error.message);  return }
+    if (cxRes.error)  { showError('errorBar', 'CX: '     + cxRes.error.message);  return }
+    if (runRes.error) { showError('errorBar', 'Runs: '   + runRes.error.message); return }
+
+    const agents   = agRes.data  || []
+    const cxData   = cxRes.data  || []
+    const runsData = runRes.data || []
+
+    // Cache for detail views
+    agentsRegistry = agents
+    cxCache        = cxData
+    seoCache       = runsData
+
+    renderHomeKPIs(agents, cxData, runsData)
+    renderHomeAgentsTable(agents, cxData, runsData)
+    renderHomeCosts(agents, cxData, runsData)
+    renderHomeActivity(cxData, runsData)
+    populateSidebarNav()
+
+    document.getElementById('lastUpdated').textContent =
+      'Actualizado ' + new Date().toLocaleTimeString('es-PR', { hour:'2-digit', minute:'2-digit' })
+  }
+
+  // ── M5: Teams ─────────────────────────────────────────────────────────────
+
+  const TEAMS_CONFIG = {
+    cx: {
+      id: 'cx', name: 'CX Team', iconCls: 'cx', iconLbl: 'CX',
+      agentIds: ['cx-agent', 'sdr-agent'], channel: 'voice', perfType: 'cx',
+    },
+    seo: {
+      id: 'seo', name: 'SEO Team', iconCls: 'seo', iconLbl: 'SEO',
+      agentIds: ['seo-research','seo-technical','seo-content','seo-analytics'], channel: 'backend', perfType: 'seo',
+    },
+  }
+
+  // ── Detail side panel ────────────────────────────────────────────────────
+
+  function openDetailPanel() {
+    document.getElementById('dp-overlay').style.display = 'block'
+    document.getElementById('dp-panel').classList.add('open')
+  }
+  function closeDetailPanel() {
+    document.getElementById('dp-overlay').style.display = 'none'
+    document.getElementById('dp-panel').classList.remove('open')
+  }
+
+  async function openSkillPanel(skillId) {
+    document.getElementById('dp-title').textContent = '...'
+    document.getElementById('dp-sub').textContent   = ''
+    document.getElementById('dp-badges').innerHTML  = ''
+    document.getElementById('dp-body').innerHTML    = '<div class="dp-loading">Cargando...</div>'
+    openDetailPanel()
+
+    const [skillRes, assignRes] = await Promise.all([
+      sb.from('skills').select('*').eq('id', skillId).single(),
+      sb.from('agent_tools').select('is_active, config_override, notes, agent_id').eq('tool_id', skillId),
+    ])
+
+    const sk          = skillRes.data  || {}
+    const assignments = assignRes.data || []
+    const catLabel    = { conversacional:'conversacional', operacional:'operacional', analítico:'analítico', marca:'marca' }
+    const catCls      = { conversacional:'sk-cat-conversacional', operacional:'sk-cat-operacional', analítico:'sk-cat-analitico', marca:'sk-cat-marca' }
+    const cat         = sk.skill_category || ''
+    const ver         = sk.version || '1.0'
+
+    document.getElementById('dp-badges').innerHTML =
+      `<span class="sk-version-badge">v${ver}</span>` +
+      (cat ? `<span class="sk-cat-badge ${catCls[cat]||''}" style="margin-left:6px">${catLabel[cat]||cat}</span>` : '')
+    document.getElementById('dp-title').textContent = sk.name || skillId
+    document.getElementById('dp-sub').textContent   = sk.description ? sk.description.substring(0, 80) + (sk.description.length > 80 ? '…' : '') : ''
+
+    const agentsHtml = assignments.length
+      ? assignments.map(as => {
+          const agReg  = (agentsRegistry||[]).find(a => a.id === as.agent_id) || {}
+          const agName = agReg.name || as.agent_id || '—'
+          const active = as.is_active
+            ? '<span style="color:var(--accent-up);font-size:11px;font-weight:500">● activo</span>'
+            : '<span style="color:var(--text-tertiary);font-size:11px">● inactivo</span>'
+          const cfg  = as.config_override
+            ? `<div class="dp-config">${JSON.stringify(as.config_override, null, 2)}</div>` : ''
+          const note = as.notes
+            ? `<div class="dp-note">${as.notes}</div>` : ''
+          return `<div class="dp-agent-row">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <span class="dp-agent-name">${agName}</span>
+              ${active}
+            </div>
+            ${cfg}${note}
+          </div>`
+        }).join('')
+      : '<div style="font-size:13px;color:var(--text-tertiary)">Sin agentes asignados aún</div>'
+
+    const docsHtml = sk.docs
+      ? `<div class="dp-section">Documentación</div><div class="dp-docs">${typeof marked !== 'undefined' ? marked.parse(sk.docs) : sk.docs}</div>`
+      : ''
+
+    document.getElementById('dp-body').innerHTML = `
+      <div class="dp-section">Descripción</div>
+      <div class="dp-desc">${sk.description || '—'}</div>
+      <div class="dp-section">Agentes que usan este skill</div>
+      ${agentsHtml}
+      ${docsHtml}
+    `
+  }
+
+  async function openToolPanel(toolId) {
+    document.getElementById('dp-title').textContent = '...'
+    document.getElementById('dp-sub').textContent   = ''
+    document.getElementById('dp-badges').innerHTML  = ''
+    document.getElementById('dp-body').innerHTML    = '<div class="dp-loading">Cargando...</div>'
+    openDetailPanel()
+
+    const [toolRes, assignRes] = await Promise.all([
+      sb.from('tools').select('*').eq('id', toolId).single(),
+      sb.from('agent_tools').select('scopes_granted, agent_id').eq('tool_id', toolId),
+    ])
+
+    const tool        = toolRes.data   || {}
+    const assignments = assignRes.data || []
+
+    const prov     = tool.provider  || 'custom'
+    const toolType = tool.tool_type || 'tool'
+    const toolTypeLabel = { 'acción':'acción', 'integración':'integración', platform:'plataforma', database:'base de datos', integration:'integración', mcp:'MCP', webhook:'webhook' }
+    const toolTypeCls   = { 'acción':'tt-acci-n', 'integración':'tt-integraci-n', platform:'tt-platform', database:'tt-database', integration:'tt-integration', mcp:'tt-mcp', webhook:'tt-webhook' }
+    document.getElementById('dp-badges').innerHTML =
+      `<span class="sk-badge sk-${prov}">${prov}</span>` +
+      `<span class="tool-type-badge ${toolTypeCls[toolType]||''}" style="margin-left:6px">${toolTypeLabel[toolType]||toolType}</span>`
+    document.getElementById('dp-title').textContent = tool.name || toolId
+    document.getElementById('dp-sub').textContent   = tool.lives_on ? `corre en ${tool.lives_on}` : (tool.provider || '')
+
+    // Meta row: auth + docs link
+    const authHtml = tool.auth_method
+      ? `<div class="dp-meta-row">
+          <span class="dp-meta-label">Auth</span>
+          <span class="dp-meta-val">${tool.auth_method}</span>
+         </div>`
+      : ''
+    const docsLinkHtml = tool.docs_url
+      ? `<div class="dp-meta-row">
+          <span class="dp-meta-label">Docs</span>
+          <a class="dp-meta-link" href="${tool.docs_url}" target="_blank" rel="noopener">${tool.docs_url.replace(/^https?:\/\//, '')}</a>
+         </div>`
+      : ''
+
+    // Scopes available
+    const available = tool.scopes_available || []
+    const scopesHtml = available.length
+      ? `<div class="dp-scopes-grid">${available.map(s =>
+          `<span class="scope-pill">${s}</span>`).join('')}</div>`
+      : '<span style="color:var(--text-tertiary);font-size:12px">—</span>'
+
+    // Limitations
+    const limitsHtml = tool.limitations
+      ? `<div class="dp-section">Limitaciones</div>
+         <div class="dp-limits">${tool.limitations}</div>`
+      : ''
+
+    const agentsHtml = assignments.length
+      ? assignments.map(at => {
+          const agReg   = (agentsRegistry||[]).find(a => a.id === at.agent_id) || {}
+          const agName  = agReg.name || at.agent_id || '—'
+          const granted = at.scopes_granted || []
+          const scopeRow = available.length
+            ? available.map(s => granted.includes(s)
+                ? `<span class="scope-granted">${s}</span>`
+                : `<span class="scope-blocked">${s}</span>`).join('')
+            : '<span class="muted">—</span>'
+          return `<div class="dp-agent-row">
+            <div class="dp-agent-name">${agName}</div>
+            <div style="margin-top:6px">${scopeRow}</div>
+          </div>`
+        }).join('')
+      : '<div style="font-size:13px;color:var(--text-tertiary)">Sin agentes asignados aún</div>'
+
+    const docsHtml = tool.docs
+      ? `<div class="dp-section">README</div><div class="dp-docs">${typeof marked !== 'undefined' ? marked.parse(tool.docs) : tool.docs}</div>`
+      : ''
+
+    document.getElementById('dp-body').innerHTML = `
+      ${authHtml}${docsLinkHtml}
+      <div class="dp-section">Descripción</div>
+      <div class="dp-desc">${tool.description || '—'}</div>
+      ${limitsHtml}
+      <div class="dp-section">Acciones disponibles</div>
+      ${scopesHtml}
+      <div class="dp-section">Agentes que usan este tool</div>
+      ${agentsHtml}
+      ${docsHtml}
+    `
+  }
+
+  // ── Catalog views ─────────────────────────────────────────────────────────
+
+  async function loadSkillsCatalog() {
+    const tbody = document.getElementById('skills-catalog-tbody')
+    const [skillsRes, agToolsRes] = await Promise.all([
+      sb.from('skills').select('*').order('skill_category').order('name'),
+      sb.from('agent_tools').select('agent_id, tool_id, is_active'),
+    ])
+    if (skillsRes.error) {
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="4">Error: ${skillsRes.error.message}</td></tr>`
+      return
+    }
+    const skills   = skillsRes.data || []
+    const agTools  = agToolsRes.data || []
+
+    document.getElementById('skills-catalog-count').textContent = skills.length
+
+    if (!skills.length) {
+      tbody.innerHTML = '<tr class="empty-row"><td colspan="4">No hay skills aún — correr 010_new_skills_seed.sql</td></tr>'
+      return
+    }
+
+    // Build agent-count map from agent_tools (skills assigned there too)
+    const agentMap = {}
+    agTools.forEach(at => {
+      if (!agentMap[at.tool_id]) agentMap[at.tool_id] = []
+      agentMap[at.tool_id].push(at.agent_id)
+    })
+
+    const catCls = { conversacional:'sk-cat-conversacional', operacional:'sk-cat-operacional', analítico:'sk-cat-analitico', marca:'sk-cat-marca' }
+
+    tbody.innerHTML = skills.map(sk => {
+      const ver       = sk.version || '1.0'
+      const cat       = sk.skill_category || ''
+      const agents    = agentMap[sk.id] || []
+      const agentPill = agents.length
+        ? `<span class="count-pill">${agents.length} agente${agents.length > 1 ? 's' : ''}</span>`
+        : '<span style="color:var(--text-tertiary);font-size:12px">—</span>'
+      return `<tr class="clickable-row" onclick="openSkillPanel('${sk.id}')">
+        <td>
+          <span style="font-size:13px;font-weight:500;color:var(--text-primary)">${sk.name}</span>
+          <div style="font-size:11px;color:var(--text-tertiary);margin-top:2px">${sk.description||''}</div>
+        </td>
+        <td><span class="sk-version-badge">v${ver}</span></td>
+        <td>${cat ? `<span class="sk-cat-badge ${catCls[cat]||''}">${cat}</span>` : '—'}</td>
+        <td>${agentPill}</td>
+      </tr>`
+    }).join('')
+  }
+
+  let _toolsAllRows = []   // cache for client-side filter
+
+  async function loadToolsCatalog() {
+    const tbody = document.getElementById('tools-catalog-tbody')
+    const [toolsRes, agToolsRes] = await Promise.all([
+      sb.from('tools').select('*').order('tool_type').order('name'),
+      sb.from('agent_tools').select('agent_id, tool_id'),
+    ])
+    if (toolsRes.error) {
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="5">Error: ${toolsRes.error.message}</td></tr>`
+      return
+    }
+    const tools   = toolsRes.data || []
+    const agTools = agToolsRes.data || []
+
+    document.getElementById('tools-catalog-count').textContent = tools.length
+
+    const agentMap = {}
+    agTools.forEach(at => {
+      if (!agentMap[at.tool_id]) agentMap[at.tool_id] = []
+      agentMap[at.tool_id].push(at.agent_id)
+    })
+
+    const ttLabel = { 'acción':'acción', 'integración':'integración', platform:'plataforma', database:'base de datos', integration:'integración', mcp:'MCP', webhook:'webhook' }
+    const ttCls   = { 'acción':'tt-acci-n', 'integración':'tt-integraci-n', platform:'tt-platform', database:'tt-database', integration:'tt-integration', mcp:'tt-mcp', webhook:'tt-webhook' }
+
+    _toolsAllRows = tools.map(t => {
+      const prov      = t.provider || 'custom'
+      const tt        = t.tool_type || ''
+      const scopes    = (t.scopes_available || []).map(s =>
+        `<span class="scope-granted">${s}</span>`).join('')||'<span class="muted">—</span>'
+      const agents    = agentMap[t.id] || []
+      const agentPill = agents.length
+        ? `<span class="count-pill">${agents.length} agente${agents.length > 1 ? 's' : ''}</span>`
+        : '<span style="color:var(--text-tertiary);font-size:12px">—</span>'
+      return {
+        toolType: tt,
+        html: `<tr class="clickable-row" onclick="openToolPanel('${t.id}')">
+        <td>
+          <span style="font-size:13px;font-weight:500;color:var(--text-primary)">${t.name}</span>
+          <div style="font-size:11px;color:var(--text-tertiary);margin-top:2px">${t.description||''}</div>
+        </td>
+        <td>
+          <span class="sk-badge sk-${prov}">${prov}</span>
+        </td>
+        <td>
+          ${tt ? `<span class="tool-type-badge ${ttCls[tt]||''}">${ttLabel[tt]||tt}</span>` : '—'}
+        </td>
+        <td style="padding-top:10px;padding-bottom:10px">${scopes}</td>
+        <td>${agentPill}</td>
+      </tr>`
+      }
+    })
+
+    // Apply current active filter
+    const activeTab = document.querySelector('#view-tools .filter-tab.active')
+    const activeFilter = activeTab ? activeTab.dataset.filter : 'todas'
+    renderToolsRows(activeFilter)
+  }
+
+  function renderToolsRows(filter) {
+    const tbody = document.getElementById('tools-catalog-tbody')
+    const rows = filter === 'todas'
+      ? _toolsAllRows
+      : _toolsAllRows.filter(r => r.toolType === filter)
+    tbody.innerHTML = rows.length
+      ? rows.map(r => r.html).join('')
+      : `<tr class="empty-row"><td colspan="5">Sin tools con tipo "${filter}"</td></tr>`
+  }
+
+  function filterTools(btn) {
+    document.querySelectorAll('#view-tools .filter-tab').forEach(b => b.classList.remove('active'))
+    btn.classList.add('active')
+    renderToolsRows(btn.dataset.filter)
+  }
+
+  async function loadPlatformsCatalog() {
+    const tbody = document.getElementById('platforms-catalog-tbody')
+    const { data, error } = await sb.from('platforms').select('*').order('platform_type').order('name')
+    if (error) {
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="4">Error: ${error.message}</td></tr>`
+      return
+    }
+    const platforms = data || []
+    document.getElementById('platforms-catalog-count').textContent = platforms.length
+
+    const ptLabel = { 'plataforma':'plataforma', 'base_de_datos':'base de datos' }
+    const ptCls   = { 'plataforma':'tt-platform', 'base_de_datos':'tt-database' }
+    const stLabel = { 'active':'activa', 'planned':'planificada', 'inactive':'inactiva' }
+    const stStyle = { 'active':'color:var(--accent-up)', 'planned':'color:var(--text-tertiary)', 'inactive':'color:var(--accent-down)' }
+
+    tbody.innerHTML = platforms.map(p => {
+      const pt     = p.platform_type || 'plataforma'
+      const st     = p.status || 'active'
+      const docsEl = p.docs_url
+        ? `<a href="${p.docs_url}" target="_blank" rel="noopener" style="font-size:12px;color:var(--accent-blue);text-decoration:none">${p.docs_url.replace(/^https?:\/\//,'')}</a>`
+        : '<span style="color:var(--text-tertiary);font-size:12px">—</span>'
+      return `<tr class="clickable-row" onclick="openPlatformPanel('${p.id}')">
+        <td>
+          <span style="font-size:13px;font-weight:500;color:var(--text-primary)">${p.name}</span>
+          <div style="font-size:11px;color:var(--text-tertiary);margin-top:2px">${p.description||''}</div>
+        </td>
+        <td><span class="tool-type-badge ${ptCls[pt]||''}">${ptLabel[pt]||pt}</span></td>
+        <td><span style="font-size:12px;font-weight:500;${stStyle[st]||''}">● ${stLabel[st]||st}</span></td>
+        <td>${docsEl}</td>
+      </tr>`
+    }).join('')
+  }
+
+  async function openPlatformPanel(platformId) {
+    document.getElementById('dp-title').textContent = '...'
+    document.getElementById('dp-sub').textContent   = ''
+    document.getElementById('dp-badges').innerHTML  = ''
+    document.getElementById('dp-body').innerHTML    = '<div class="dp-loading">Cargando...</div>'
+    openDetailPanel()
+
+    const { data, error } = await sb.from('platforms').select('*').eq('id', platformId).single()
+    if (error || !data) {
+      document.getElementById('dp-body').innerHTML = '<div class="dp-loading">No encontrado</div>'
+      return
+    }
+    const p      = data
+    const ptLabel = { 'plataforma':'plataforma', 'base_de_datos':'base de datos' }
+    const ptCls   = { 'plataforma':'tt-platform', 'base_de_datos':'tt-database' }
+    const pt      = p.platform_type || 'plataforma'
+    const stLabel = { 'active':'activa', 'planned':'planificada', 'inactive':'inactiva' }
+    const stStyle = { 'active':'color:var(--accent-up)', 'planned':'color:var(--text-tertiary)', 'inactive':'color:var(--accent-down)' }
+    const st      = p.status || 'active'
+
+    document.getElementById('dp-badges').innerHTML =
+      `<span class="tool-type-badge ${ptCls[pt]||''}">${ptLabel[pt]||pt}</span>` +
+      `<span style="margin-left:8px;font-size:11px;font-weight:500;${stStyle[st]||''}">● ${stLabel[st]||st}</span>`
+    document.getElementById('dp-title').textContent = p.name || platformId
+    document.getElementById('dp-sub').textContent   = p.provider || ''
+
+    const docsLinkHtml = p.docs_url
+      ? `<div class="dp-meta-row">
+          <span class="dp-meta-label">Docs</span>
+          <a class="dp-meta-link" href="${p.docs_url}" target="_blank" rel="noopener">${p.docs_url.replace(/^https?:\/\//,'')}</a>
+         </div>`
+      : ''
+
+    const notesHtml = p.notes
+      ? `<div class="dp-section">Notas</div><div class="dp-limits">${p.notes}</div>`
+      : ''
+
+    document.getElementById('dp-body').innerHTML = `
+      ${docsLinkHtml}
+      <div class="dp-section">Descripción</div>
+      <div class="dp-desc">${p.description || '—'}</div>
+      ${notesHtml}
+    `
+  }
+
+  function setMainNav(activeId) {
+    document.querySelectorAll('.main-nav-item:not(.disabled)').forEach(el => {
+      el.classList.toggle('active', el.id === activeId)
+    })
+  }
+
+  // ── Teams overview ──
+
+  function renderTeamsOverview(agents, cxData, runsData) {
+    const cxCost   = cxData.reduce((s,r)  => s+(r.cost_usd||0), 0)
+    const runsCost = runsData.reduce((s,r) => s+(r.cost_usd||0), 0)
+    const lastCX   = cxData.length   ? cxData[0].called_at   : null
+    const lastRun  = runsData.length ? runsData[0].run_at     : null
+
+    const visibleAgents = agents.filter(a => a.status !== 'archived')
+
+    const cards = Object.values(TEAMS_CONFIG).map(team => {
+      const teamAgents = visibleAgents.filter(a => team.agentIds.includes(a.id))
+      const isCX       = team.perfType === 'cx'
+
+      // KPIs
+      let kpi1lbl, kpi1val, kpi2lbl, kpi2val, kpi3lbl, kpi3val
+      if (isCX) {
+        const resolved = cxData.filter(r => r.resolved).length
+        const contain  = cxData.length > 0 ? Math.round((resolved/cxData.length)*100) : null
+        kpi1lbl='Llamadas';    kpi1val = cxData.length
+        kpi2lbl='Containment'; kpi2val = contain != null ? contain+'%' : '—'
+        kpi3lbl='Costo';       kpi3val = '$'+cxCost.toFixed(0)
+      } else {
+        const n        = runsData.length
+        const succ     = runsData.filter(r => ['success','completed'].includes(r.status)).length
+        const rate     = n > 0 ? Math.round((succ/n)*100) : null
+        kpi1lbl='Runs';   kpi1val = n
+        kpi2lbl='Éxito';  kpi2val = rate != null ? rate+'%' : '—'
+        kpi3lbl='Costo';  kpi3val = '$'+runsCost.toFixed(0)
+      }
+
+      const agentRows = teamAgents.map(a => {
+        const tm = TEAM_MAP[a.id] || { iconCls:'cx', iconLbl:'?' }
+        const dotCls = STATUS_DOT_CLS[a.status] || 'sdot-plan'
+        let metaStr = STATUS_TAG_FN(a.status)
+        if (isCX && a.id === 'cx-agent') metaStr = `${cxData.length} llamadas · $${cxCost.toFixed(0)}`
+        else if (!isCX && SEO_IDS.includes(a.id)) {
+          const seoCount = (visibleAgents.filter(x => SEO_IDS.includes(x.id)).length) || 1
+          metaStr = `~$${(runsCost/seoCount).toFixed(0)} · ${Math.round(runsData.length/seoCount)} runs`
+        }
+        const lastStr = isCX && lastCX ? fmtRelTime(lastCX) : (!isCX && lastRun ? fmtRelTime(lastRun) : '')
+        const href    = a.detail_hash || '#overview'
+        return `<div class="team-agent-row" onclick="navigate('${href}')">
+          <div class="sdot ${dotCls}"></div>
+          <div class="agent-icon ${tm.iconCls}" style="width:24px;height:24px;font-size:8px;border-radius:5px;letter-spacing:0">${tm.iconLbl}</div>
+          <span class="ta-name">${a.name}</span>
+          <span class="ta-meta">${metaStr}</span>
+          <span class="ta-chevron">›</span>
+        </div>`
+      }).join('') || `<div class="team-agent-row"><span class="ta-name muted">Sin agentes</span></div>`
+
+      const liveCount = teamAgents.filter(a => a.status === 'live').length
+      const statusPill = liveCount > 0
+        ? '<span class="pill pill-live">Activo</span>'
+        : '<span class="pill pill-soon">—</span>'
+
+      return `<div class="team-card">
+        <div class="team-card-hdr" onclick="navigate('#team/${team.id}')">
+          <div class="team-hdr-left">
+            <div class="team-ico ${team.iconCls}">${team.iconLbl}</div>
+            <div>
+              <div class="team-card-name">${team.name}</div>
+              <div class="team-card-sub">${teamAgents.length} agentes · ${team.channel}</div>
+            </div>
+          </div>
+          ${statusPill}
+        </div>
+        <div class="team-kpis">
+          <div class="tkpi"><div class="tkpi-lbl">${kpi1lbl}</div><div class="tkpi-val">${kpi1val}</div><div class="tkpi-sub">${activeDays} días</div></div>
+          <div class="tkpi"><div class="tkpi-lbl">${kpi2lbl}</div><div class="tkpi-val">${kpi2val}</div></div>
+          <div class="tkpi"><div class="tkpi-lbl">${kpi3lbl}</div><div class="tkpi-val">${kpi3val}</div></div>
+        </div>
+        <div>${agentRows}</div>
+      </div>`
+    })
+
+    document.getElementById('teams-grid').innerHTML = cards.join('')
+  }
+
+  // ── Team detail ──
+
+  async function loadTeamDetail(teamId) {
+    const team = TEAMS_CONFIG[teamId]
+    if (!team) { navigate('#teams'); return }
+
+    // Header
+    const icon = document.getElementById('team-d-icon')
+    icon.className = `team-detail-ico team-ico ${team.iconCls}`
+    icon.textContent = team.iconLbl
+    document.getElementById('team-d-name').textContent = team.name
+    document.getElementById('team-d-sub').textContent  = `${team.channel} · ${team.agentIds.length} agentes`
+    document.getElementById('header-subtitle').textContent = team.name
+
+    // Reset skeletons
+    ;['td-kpi1','td-kpi2','td-kpi3','td-kpi4'].forEach(id => {
+      const el = document.getElementById(id)
+      if (el) { el.textContent='—'; el.classList.add('skeleton') }
+    })
+
+    const { start, end } = dateRange(activeDays)
+    const isCX = team.perfType === 'cx'
+
+    const perfQuery = isCX
+      ? sb.from('cx_calls').select('called_at,duration_secs,resolved,cost_usd,elevenlabs_data,escalation_reason,escalation_type').gte('called_at',start).lte('called_at',end).order('called_at',{ascending:false}).limit(300)
+      : sb.from('agent_runs').select('run_at,status,duration_ms,cost_usd,output_summary,error_message,langfuse_trace_id').gte('run_at',start).lte('run_at',end).order('run_at',{ascending:false}).limit(300)
+
+    const [agRes, perfRes] = await Promise.all([
+      sb.from('agents').select('*').in('id', team.agentIds),
+      perfQuery,
+    ])
+
+    const agents  = (agRes.data  || []).sort((a,b) => (a.created_at||'').localeCompare(b.created_at||''))
+    const perf    = perfRes.data || []
+
+    // Update caches
+    if (isCX) cxCache = perf; else seoCache = perf
+
+    if (isCX) renderTeamDetailCX(team, agents, perf)
+    else      renderTeamDetailSEO(team, agents, perf)
+  }
+
+  function renderTeamDetailCX(team, agents, data) {
+    const n        = data.length
+    const cost     = data.reduce((s,r)=>s+(r.cost_usd||0),0)
+    const resolved = data.filter(r=>r.resolved).length
+    const contain  = n > 0 ? Math.round((resolved/n)*100) : null
+    const avgDur   = avg(data.filter(r=>r.duration_secs!=null).map(r=>r.duration_secs))
+
+    const setKPI = (i, lbl, val, sub) => {
+      document.getElementById(`td-kpi${i}-lbl`).textContent = lbl
+      document.getElementById(`td-kpi${i}`).textContent     = val
+      document.getElementById(`td-kpi${i}`).classList.remove('skeleton')
+      document.getElementById(`td-kpi${i}-sub`).textContent = sub
+    }
+    setKPI(1,'Llamadas', n, '')
+    setKPI(2,'Containment', contain!=null?contain+'%':'—', `${resolved} contenidas`)
+    setKPI(3,'Costo total', '$'+cost.toFixed(2), 'ElevenLabs')
+    setKPI(4,'Duración avg', fmtSecs(avgDur), '')
+
+    renderTeamAgentsTable(team, agents, data, 'cx')
+    renderTeamActivity(data.slice(0,8).map(r => ({
+      icon:'cx', lbl:'CX', name:'CX Soda — llamada',
+      meta: fmtSecs(r.duration_secs)+' · '+(r.resolved?'contenida':'escalada'),
+      cost:r.cost_usd, ts:r.called_at, ok:r.resolved,
+    })))
+  }
+
+  function renderTeamDetailSEO(team, agents, data) {
+    const n        = data.length
+    const cost     = data.reduce((s,r)=>s+(r.cost_usd||0),0)
+    const succ     = data.filter(r=>['success','completed'].includes(r.status)).length
+    const errors   = data.filter(r=>['error','failed'].includes(r.status)).length
+    const rate     = n > 0 ? Math.round((succ/n)*100) : null
+    const avgDurMs = avg(data.filter(r=>r.duration_ms!=null).map(r=>r.duration_ms))
+
+    const setKPI = (i, lbl, val, sub) => {
+      document.getElementById(`td-kpi${i}-lbl`).textContent = lbl
+      document.getElementById(`td-kpi${i}`).textContent     = val
+      document.getElementById(`td-kpi${i}`).classList.remove('skeleton')
+      document.getElementById(`td-kpi${i}-sub`).textContent = sub
+    }
+    setKPI(1,'Runs',       n, '')
+    setKPI(2,'Éxito',      rate!=null?rate+'%':'—', `${succ} exitosos`)
+    setKPI(3,'Costo aprox','~$'+cost.toFixed(2), 'Modal')
+    setKPI(4,'Duración avg',fmtMs(avgDurMs), '')
+
+    const seoCount = agents.length || 1
+    renderTeamAgentsTable(team, agents, data, 'seo', cost/seoCount, Math.round(n/seoCount))
+    renderTeamActivity(data.slice(0,8).map(r => ({
+      icon:'seo', lbl:'SEO', name:'SEO Agent — run',
+      meta: r.output_summary||r.error_message||r.status||'—',
+      cost:r.cost_usd, ts:r.run_at, ok:['success','completed'].includes(r.status),
+    })))
+  }
+
+  function renderTeamAgentsTable(team, agents, data, type, perAgentCost, perAgentRuns) {
+    const visMap = {}
+    agents.forEach(a => { visMap[a.id] = a })
+    const tbody = document.getElementById('team-d-agents-tbody')
+
+    tbody.innerHTML = team.agentIds.map(aid => {
+      const a  = visMap[aid]
+      if (!a) return ''
+      const tm     = TEAM_MAP[aid] || { iconCls:'cx', iconLbl:'?' }
+      const dotCls = STATUS_DOT_CLS[a.status] || 'sdot-plan'
+      const stack  = (a.tech_stack||[]).join(' · ')
+
+      let costStr, metaStr
+      if (type === 'cx' && aid === 'cx-agent') {
+        const c = data.reduce((s,r)=>s+(r.cost_usd||0),0)
+        costStr = `<span class="mono">$${c.toFixed(2)}</span>`
+        metaStr = `${data.length} llamadas`
+      } else if (type === 'seo') {
+        costStr = `<span class="mono">~$${(perAgentCost||0).toFixed(2)}</span>`
+        metaStr = `~${perAgentRuns||0} runs`
+      } else {
+        costStr = '<span class="muted">—</span>'
+        metaStr = STATUS_TAG_FN(a.status)
+      }
+
+      const href = a.detail_hash || '#overview'
+      return `<tr style="cursor:pointer" onclick="navigate('${href}')">
+        <td><div class="agent-name-cell">
+          <div class="sdot ${dotCls}"></div>
+          <div class="agent-icon ${tm.iconCls}" style="width:26px;height:26px;font-size:8px;border-radius:6px;letter-spacing:0">${tm.iconLbl}</div>
+          <span class="text-primary" style="font-size:13px;font-weight:500">${a.name}</span>
+        </div></td>
+        <td class="muted">${stack||'—'}</td>
+        <td style="text-align:right">${costStr}</td>
+        <td class="muted">${metaStr}</td>
+        <td>${STATUS_TAG_FN(a.status)}</td>
+        <td style="color:var(--text-tertiary);font-size:14px">›</td>
+      </tr>`
+    }).join('') || '<tr class="empty-row"><td colspan="6">Sin agentes</td></tr>'
+  }
+
+  function renderTeamActivity(items) {
+    const feed = document.getElementById('team-d-activity')
+    if (!items.length) {
+      feed.innerHTML = '<div style="padding:36px;text-align:center;color:var(--text-tertiary);font-size:13px">Sin actividad en este período</div>'
+      return
+    }
+    feed.innerHTML = items.map(item => `
+      <div class="activity-item">
+        <div class="act-ico ${item.icon}">${item.lbl}</div>
+        <div style="flex:1;min-width:0">
+          <div class="act-name-main">${item.name}</div>
+          <div class="act-meta-sub">${item.meta}</div>
+        </div>
+        <div class="act-dot ${item.ok?'ok':'err'}"></div>
+        <div class="act-cost-val">${item.cost!=null?'$'+Number(item.cost).toFixed(4):'—'}</div>
+        <div class="act-time-val">${fmtRelTime(item.ts)}</div>
+      </div>`).join('')
+  }
+
+  // ── M4: Agent Detail ──────────────────────────────────────────────────────
+
+  let currentAgentId = null
+  let agChart1Inst   = null
+  let agChart2Inst   = null
+
+  // Slug in hash may differ from DB id (legacy: #agent/cx → id: cx-agent)
+  const HASH_TO_AGENT_ID = {
+    'cx':  'cx-agent',
+    'sdr': 'sdr-agent',
+    'seo': 'seo-agent', // old — archived
+  }
+  const AGENT_ID_TO_HASH = Object.fromEntries(
+    Object.entries(HASH_TO_AGENT_ID).map(([k,v]) => [v,k])
+  )
+  function slugToAgentId(slug) { return HASH_TO_AGENT_ID[slug] || slug }
+  function agentIdToSlug(id)   { return AGENT_ID_TO_HASH[id]   || id   }
+
+  function populateSidebarNav() {
+    const agents = (agentsRegistry || []).filter(a => a.status !== 'archived')
+
+    // Agent items
+    const agNav = document.getElementById('nav-agents-list')
+    agNav.innerHTML = agents.map(a => {
+      const slug = agentIdToSlug(a.id)
+      return `<div class="main-nav-item main-nav-sub" id="nav-agent-${slug}" onclick="navigate('#agent/${slug}')">${a.name}</div>`
+    }).join('')
+
+    // Team items (static from TEAMS_CONFIG)
+    const tmNav = document.getElementById('nav-teams-list')
+    tmNav.innerHTML = Object.values(TEAMS_CONFIG).map(t =>
+      `<div class="main-nav-item main-nav-sub" id="nav-team-${t.id}" onclick="navigate('#team/${t.id}')">${t.name}</div>`
+    ).join('')
+  }
+
+  const SEO_IDS_SET = new Set(['seo-research','seo-technical','seo-content','seo-analytics'])
+
+  function renderAgentsList() {
+    const agents   = (agentsRegistry || []).filter(a => a.status !== 'archived')
+    const cxData   = cxCache  || []
+    const runsData = seoCache || []
+    const cxCost   = cxData.reduce((s,r)  => s+(r.cost_usd||0), 0)
+    const runsCost = runsData.reduce((s,r) => s+(r.cost_usd||0), 0)
+
+    document.getElementById('agents-list-count').textContent = agents.length
+
+    const tbody = document.getElementById('agents-list-tbody')
+    if (!agents.length) {
+      tbody.innerHTML = '<tr class="empty-row"><td colspan="6">Sin agentes</td></tr>'
+      return
+    }
+
+    tbody.innerHTML = agents.map(a => {
+      const slug    = agentIdToSlug(a.id)
+      const isCX    = a.id === 'cx-agent'
+      const isSEO   = SEO_IDS_SET.has(a.id)
+      const cost    = isCX ? cxCost : isSEO ? (runsCost / 4) : null
+      const costStr = cost != null ? '$' + cost.toFixed(0) : '—'
+      const lastAct = isCX  && cxData.length  ? fmtRelTime(cxData[0].called_at)
+                    : isSEO && runsData.length ? fmtRelTime(runsData[0].run_at)
+                    : '—'
+      let teamLbl = '—'
+      for (const tc of Object.values(TEAMS_CONFIG)) {
+        if (tc.agentIds.includes(a.id)) { teamLbl = tc.name; break }
+      }
+      const iconCls = isCX ? 'cx' : isSEO ? 'seo' : 'sdr'
+      const pill = a.status === 'live'
+        ? '<span class="pill pill-live">Live</span>'
+        : `<span class="pill">${a.status}</span>`
+      return `<tr class="clickable-row" onclick="navigate('#agent/${slug}')">
+        <td>
+          <div style="display:flex;align-items:center;gap:8px">
+            <div class="agent-icon ${iconCls}" style="width:28px;height:28px;font-size:10px">${a.name.slice(0,2).toUpperCase()}</div>
+            <span style="font-weight:500">${a.name}</span>
+          </div>
+        </td>
+        <td>${teamLbl}</td>
+        <td>${a.platform||'—'}</td>
+        <td class="col-right">${costStr}</td>
+        <td>${lastAct}</td>
+        <td>${pill}</td>
+      </tr>`
+    }).join('')
+  }
+
+  function agTab(btn, tabName) {
+    document.querySelectorAll('.ag-tab').forEach(t => t.classList.remove('active'))
+    btn.classList.add('active')
+    document.querySelectorAll('.ag-panel').forEach(p => p.style.display = 'none')
+    const panel = document.getElementById('ag-panel-' + tabName)
+    if (panel) panel.style.display = 'block'
+  }
+
+  function renderAgentSidebar(agent) {
+    const tm = TEAM_MAP[agent.id] || { iconCls:'cx', iconLbl: agent.icon_label || '?' }
+    const stack = (agent.tech_stack || []).join(' · ')
+
+    const icon = document.getElementById('ag-sb-icon')
+    icon.className   = `agent-sb-icon agent-icon ${tm.iconCls}`
+    icon.textContent = tm.iconLbl
+
+    document.getElementById('ag-sb-name').textContent = agent.name || agent.id
+    document.getElementById('ag-sb-sub').textContent  = stack || '—'
+
+    const pill = document.getElementById('ag-sb-pill')
+    if (agent.status === 'live') {
+      pill.textContent   = 'Live'
+      pill.className     = 'agent-sb-pill pill-live'
+      pill.style.display = 'inline-block'
+    } else if (agent.status === 'coming_soon') {
+      pill.textContent   = 'Testing'
+      pill.className     = 'agent-sb-pill pill-soon'
+      pill.style.display = 'inline-block'
+    } else {
+      pill.style.display = 'none'
+    }
+
+    // Reset to Performance tab
+    const tabs   = document.querySelectorAll('.ag-tab')
+    const panels = document.querySelectorAll('.ag-panel')
+    tabs.forEach((t, i) => t.classList.toggle('active', i === 0))
+    panels.forEach((p, i) => p.style.display = i === 0 ? 'block' : 'none')
+  }
+
+  function renderAgentOverview(agent) {
+    document.getElementById('ag-description').textContent =
+      agent.description || 'Sin descripción.'
+
+    const meta = [
+      { label:'Modelo',      value: agent.model                            || '—' },
+      { label:'Canal',       value: agent.channel                          || '—' },
+      { label:'Presupuesto', value: agent.monthly_budget_usd ? `$${agent.monthly_budget_usd}/mes` : '—' },
+      { label:'Owner',       value: agent.owner                            || '—' },
+      { label:'Status',      value: agent.status                           || '—' },
+      { label:'Creado',      value: agent.created_at ? fmtDay(agent.created_at.slice(0,10)) : '—' },
+    ]
+
+    document.getElementById('ag-meta-grid').innerHTML = meta.map(m => `
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 16px">
+        <div class="metric-label">${m.label}</div>
+        <div style="font-size:13px;color:var(--text-primary);margin-top:3px">${m.value}</div>
+      </div>`).join('')
+  }
+
+  function renderAgentPrompt(agent) {
+    const wrap = document.getElementById('ag-prompt-wrap')
+    if (agent.system_prompt) {
+      wrap.innerHTML = `<div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px 20px;font-size:12px;font-family:'SF Mono','Fira Code',monospace;color:var(--text-secondary);line-height:1.65;white-space:pre-wrap;max-height:540px;overflow-y:auto">${agent.system_prompt.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>`
+    } else {
+      wrap.innerHTML = `<div class="empty-state"><div style="font-size:28px;opacity:.25">≡</div><div class="empty-state-title">Sin system prompt configurado</div><div class="empty-state-body">Editable desde agents.system_prompt en Supabase.</div></div>`
+    }
+  }
+
+  function renderAgentTools(agentTools) {
+    const tbody = document.getElementById('ag-tools-tbody')
+    if (!agentTools || !agentTools.length) {
+      tbody.innerHTML = '<tr class="empty-row"><td colspan="2">Sin tools configurados</td></tr>'
+      return
+    }
+    tbody.innerHTML = agentTools.map(at => {
+      const tool      = at.tools || {}
+      const available = tool.scopes_available || []
+      const granted   = at.scopes_granted    || []
+      const scopeHTML = available.length
+        ? available.map(s => granted.includes(s)
+            ? `<span class="scope-granted">${s}</span>`
+            : `<span class="scope-blocked">${s}</span>`).join('')
+        : '<span class="muted">—</span>'
+      return `<tr>
+        <td>
+          <span style="font-size:13px;font-weight:500;color:var(--text-primary)">${tool.name||at.tool_id}</span>
+          <div style="font-size:11px;color:var(--text-tertiary);margin-top:2px">${tool.category||''} · ${tool.provider||''}</div>
+        </td>
+        <td style="padding-top:12px;padding-bottom:12px">${scopeHTML}</td>
+      </tr>`
+    }).join('')
+  }
+
+  function renderAgentGateways(gateways) {
+    const tbody = document.getElementById('ag-gateways-tbody')
+    if (!gateways || !gateways.length) {
+      tbody.innerHTML = '<tr class="empty-row"><td colspan="4">Sin gateways configurados</td></tr>'
+      return
+    }
+    const gwCls = { phone_inbound:'gw-phone', webhook:'gw-webhook', backend_job:'gw-backend', api:'gw-api' }
+    tbody.innerHTML = gateways.map(gw => {
+      const cls    = gwCls[gw.type] || 'gw-api'
+      const status = gw.status === 'active'
+        ? '<span style="color:var(--accent-up);font-size:11px;font-weight:500">● active</span>'
+        : '<span style="color:var(--text-tertiary);font-size:11px">● inactive</span>'
+      return `<tr>
+        <td><span class="gw-type ${cls}">${gw.type}</span></td>
+        <td style="font-size:13px;font-weight:500;color:var(--text-primary)">${gw.name}</td>
+        <td class="muted" style="font-size:12px">${gw.provider||'—'}</td>
+        <td>${status}</td>
+      </tr>`
+    }).join('')
+  }
+
+  function renderAgentSkills(agentSkills) {
+    const tbody = document.getElementById('ag-skills-tbody')
+    if (!agentSkills || !agentSkills.length) {
+      tbody.innerHTML = '<tr class="empty-row"><td colspan="3">Sin skills configurados</td></tr>'
+      return
+    }
+    const typeLabel = { native:'nativo', custom:'custom', integration:'integración' }
+    tbody.innerHTML = agentSkills.map(as => {
+      const sk       = as.skills || {}
+      const provider = sk.provider || 'custom'
+      const badgeCls = `sk-${provider}`
+      const typeLbl  = typeLabel[sk.skill_type] || sk.skill_type || ''
+      // Show config keys as a hint if present
+      const cfg      = as.config ? Object.keys(as.config).join(', ') : null
+      const cfgHint  = cfg ? `<div style="font-size:10px;color:var(--text-tertiary);margin-top:3px;font-style:italic">config: ${cfg}</div>` : ''
+      const status   = as.enabled
+        ? '<span style="color:var(--accent-up);font-size:11px;font-weight:500">● habilitado</span>'
+        : '<span style="color:var(--text-tertiary);font-size:11px">● deshabilitado</span>'
+      const notes    = as.notes
+        ? `<div style="font-size:10px;color:var(--text-tertiary);margin-top:2px">${as.notes}</div>` : ''
+      return `<tr>
+        <td>
+          <span style="font-size:13px;font-weight:500;color:var(--text-primary)">${sk.name||as.skill_id}</span>
+          <div style="font-size:11px;color:var(--text-tertiary);margin-top:2px">${sk.description||''}</div>
+          ${cfgHint}
+        </td>
+        <td>
+          <span class="sk-badge ${badgeCls}">${provider}</span>
+          <span class="sk-type">${typeLbl}</span>
+        </td>
+        <td>${status}${notes}</td>
+      </tr>`
+    }).join('')
+  }
+
+  // Performance: CX agent
+  function renderAgentPerfCX(data) {
+    const n        = data.length
+    const cost     = data.reduce((s,r) => s+(r.cost_usd||0), 0)
+    const resolved = data.filter(r => r.resolved).length
+    const contain  = n > 0 ? Math.round((resolved/n)*100) : null
+    const avgDur   = avg(data.filter(r => r.duration_secs != null).map(r => r.duration_secs))
+
+    document.getElementById('ag-perf-period').textContent = `Performance — últimos ${activeDays} días`
+    document.getElementById('ag-kpi1-lbl').textContent = 'Llamadas';   document.getElementById('ag-kpi1').textContent = n;                                        document.getElementById('ag-kpi1-sub').textContent = ''
+    document.getElementById('ag-kpi2-lbl').textContent = 'Containment'; document.getElementById('ag-kpi2').textContent = contain != null ? contain+'%' : '—';    document.getElementById('ag-kpi2-sub').textContent = `${resolved} contenidas`
+    document.getElementById('ag-kpi3-lbl').textContent = 'Costo total'; document.getElementById('ag-kpi3').textContent = '$'+cost.toFixed(2);                    document.getElementById('ag-kpi3-sub').textContent = 'ElevenLabs'
+    document.getElementById('ag-kpi4-lbl').textContent = 'Duración avg'; document.getElementById('ag-kpi4').textContent = fmtSecs(avgDur);                       document.getElementById('ag-kpi4-sub').textContent = ''
+    ;['ag-kpi1','ag-kpi2','ag-kpi3','ag-kpi4'].forEach(id => document.getElementById(id)?.classList.remove('skeleton'))
+
+    document.getElementById('ag-table-title').textContent = 'Llamadas recientes'
+    document.getElementById('ag-table-count').textContent = n + ' llamadas'
+    document.getElementById('ag-table-head').innerHTML = `<th>Hora</th><th>Duración</th><th>Estado</th><th>Costo</th><th>Razón escalación</th><th>Ver</th>`
+
+    const tbody = document.getElementById('ag-table-tbody')
+    if (!n) { tbody.innerHTML = '<tr class="empty-row"><td colspan="6">Sin llamadas en este período</td></tr>'; }
+    else {
+      tbody.innerHTML = data.map(row => {
+        const statusBadge = row.resolved ? badge('badge-resolved','Resuelto') : badge('badge-escalated','Escalado')
+        const convId = row.elevenlabs_data?.data?.conversation_id
+        const elLink = convId
+          ? `<a class="ext-link" href="https://elevenlabs.io/app/conversational-ai/history/${convId}" target="_blank">ElevenLabs ↗</a>`
+          : '<span class="ext-link none">—</span>'
+        const rawReason = row.escalation_reason || (row.escalation_type === 'warm_transfer' ? row.elevenlabs_data?.data?.analysis?.call_summary_title : null)
+        const reason = rawReason ? `<span class="trunc" title="${rawReason}">${rawReason}</span>` : '<span class="muted">—</span>'
+        return `<tr><td class="muted">${fmtTime(row.called_at)}</td><td>${fmtSecs(row.duration_secs)}</td><td>${statusBadge}</td><td class="mono">${fmtUSD(row.cost_usd)}</td><td>${reason}</td><td>${elLink}</td></tr>`
+      }).join('')
+    }
+
+    initChartDefaults()
+    const labels = dayLabels(activeDays)
+    const callsByDay = {}
+    data.forEach(row => { const d=(row.called_at||'').slice(0,10); if(d) callsByDay[d]=(callsByDay[d]||0)+1 })
+    const totalCalls = Object.values(callsByDay).reduce((a,b)=>a+b,0)
+    document.getElementById('ag-chart1-title').textContent = 'Llamadas por día'
+    document.getElementById('ag-chart1-note').textContent  = totalCalls > 0 ? `${totalCalls} total` : 'Sin datos'
+    destroyChart(agChart1Inst)
+    agChart1Inst = new Chart(document.getElementById('agChart1'), {
+      type:'bar', data:{ labels:labels.map(fmtDay), datasets:[{ label:'Llamadas', data:labels.map(d=>callsByDay[d]||0), backgroundColor:'#bfdbfe', borderColor:'#3b82f6', borderWidth:1, borderRadius:4 }] },
+      options:{ responsive:true, plugins:{legend:{display:false}}, scales:{ x:{grid:{display:false},ticks:{font:{size:10}}}, y:{grid:{color:'#f3f4f6'},ticks:{font:{size:10},stepSize:1}} } }
+    })
+
+    const containByDay = containmentByDay(data)
+    const cVals = Object.values(containByDay)
+    const cAvg  = cVals.length ? Math.round(cVals.reduce((a,b)=>a+b,0)/cVals.length) : null
+    document.getElementById('ag-chart2-title').textContent = 'Containment % por día'
+    document.getElementById('ag-chart2-note').textContent  = cAvg != null ? `avg ${cAvg}%` : 'Sin datos'
+    destroyChart(agChart2Inst)
+    agChart2Inst = new Chart(document.getElementById('agChart2'), {
+      type:'line', data:{ labels:labels.map(fmtDay), datasets:[{ label:'Containment %', data:labels.map(d=>containByDay[d]??null), borderColor:'#16a34a', backgroundColor:'rgba(22,163,74,0.06)', fill:true, tension:0.35, pointRadius:4, pointBackgroundColor:'#16a34a', pointBorderColor:'#fff', pointBorderWidth:2, spanGaps:false }] },
+      options:{ responsive:true, plugins:{legend:{display:false}, tooltip:{callbacks:{label:ctx=>ctx.parsed.y!=null?`${ctx.parsed.y}%`:'Sin datos'}}}, scales:{ x:{grid:{display:false},ticks:{font:{size:10}}}, y:{min:0,max:100,grid:{color:'#f3f4f6'},ticks:{font:{size:10},callback:v=>v+'%',stepSize:25}} } }
+    })
+  }
+
+  // Performance: SEO agents (all use agent_runs; cost split evenly across 4)
+  function renderAgentPerfSEO(data) {
+    const n         = data.length
+    const cost      = data.reduce((s,r) => s+(r.cost_usd||0), 0)
+    const successes = data.filter(r => ['success','completed'].includes(r.status)).length
+    const errors    = data.filter(r => ['error','failed'].includes(r.status)).length
+    const rate      = n > 0 ? Math.round((successes/n)*100) : null
+    const avgDurMs  = avg(data.filter(r => r.duration_ms != null).map(r => r.duration_ms))
+
+    document.getElementById('ag-perf-period').textContent = `Performance — últimos ${activeDays} días`
+    document.getElementById('ag-kpi1-lbl').textContent = 'Runs';         document.getElementById('ag-kpi1').textContent = n;                                       document.getElementById('ag-kpi1-sub').textContent = ''
+    document.getElementById('ag-kpi2-lbl').textContent = 'Éxito';        document.getElementById('ag-kpi2').textContent = rate != null ? rate+'%' : '—';           document.getElementById('ag-kpi2-sub').textContent = `${successes} exitosos`
+    document.getElementById('ag-kpi3-lbl').textContent = 'Costo aprox.'; document.getElementById('ag-kpi3').textContent = '~$'+(cost/4).toFixed(2);               document.getElementById('ag-kpi3-sub').textContent = 'Modal (÷4)'
+    document.getElementById('ag-kpi4-lbl').textContent = 'Duración avg'; document.getElementById('ag-kpi4').textContent = fmtMs(avgDurMs);                        document.getElementById('ag-kpi4-sub').textContent = ''
+    ;['ag-kpi1','ag-kpi2','ag-kpi3','ag-kpi4'].forEach(id => document.getElementById(id)?.classList.remove('skeleton'))
+
+    document.getElementById('ag-table-title').textContent = 'Runs recientes'
+    document.getElementById('ag-table-count').textContent = n + ' runs'
+    document.getElementById('ag-table-head').innerHTML = `<th>Hora</th><th>Estado</th><th>Duración</th><th>Costo</th><th>Resumen</th><th>Trace</th>`
+
+    const statusMap = { success:'badge-success', completed:'badge-success', error:'badge-error', failed:'badge-error', running:'badge-running' }
+    const tbody = document.getElementById('ag-table-tbody')
+    if (!n) { tbody.innerHTML = '<tr class="empty-row"><td colspan="6">Sin runs en este período</td></tr>' }
+    else {
+      tbody.innerHTML = data.map(row => {
+        const statusCls   = statusMap[row.status] || 'badge-pending'
+        const traceLink   = row.langfuse_trace_id
+          ? `<a class="ext-link" href="https://cloud.langfuse.com/project/${LANGFUSE_PROJECT}/traces/${row.langfuse_trace_id}" target="_blank">Langfuse ↗</a>`
+          : '<span class="ext-link none">—</span>'
+        const summary = row.output_summary || row.error_message || '—'
+        return `<tr><td class="muted">${fmtTime(row.run_at)}</td><td>${badge(statusCls,row.status||'unknown')}</td><td>${fmtMs(row.duration_ms)}</td><td class="mono">${fmtUSD(row.cost_usd)}</td><td><span class="trunc" title="${summary}">${summary}</span></td><td>${traceLink}</td></tr>`
+      }).join('')
+    }
+
+    initChartDefaults()
+    const labels    = dayLabels(activeDays)
+    const seoByDay  = groupByDayCost(data, 'run_at')
+    const totalCost = Object.values(seoByDay).reduce((a,b)=>a+b,0)
+    document.getElementById('ag-chart1-title').textContent = 'Costo por día'
+    document.getElementById('ag-chart1-note').textContent  = totalCost > 0 ? '$'+totalCost.toFixed(4)+' total' : 'Sin datos'
+    destroyChart(agChart1Inst)
+    agChart1Inst = new Chart(document.getElementById('agChart1'), {
+      type:'bar', data:{ labels:labels.map(fmtDay), datasets:[{ label:'Costo', data:labels.map(d=>+((seoByDay[d]||0).toFixed(4))), backgroundColor:'#bbf7d0', borderColor:'#22c55e', borderWidth:1, borderRadius:4 }] },
+      options:{ responsive:true, plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>'$'+ctx.parsed.y.toFixed(4)}}}, scales:{ x:{grid:{display:false},ticks:{font:{size:10}}}, y:{grid:{color:'#f3f4f6'},ticks:{font:{size:10},callback:v=>'$'+v}} } }
+    })
+
+    const successByDay = {}
+    data.forEach(row => { const d=(row.run_at||'').slice(0,10); if(!d) return; if(!successByDay[d]) successByDay[d]={total:0,success:0}; successByDay[d].total++; if(['success','completed'].includes(row.status)) successByDay[d].success++ })
+    const rateByDay = {}
+    Object.entries(successByDay).forEach(([d,v]) => { rateByDay[d]=Math.round((v.success/v.total)*100) })
+    const rVals = Object.values(rateByDay)
+    const rAvg  = rVals.length ? Math.round(rVals.reduce((a,b)=>a+b,0)/rVals.length) : null
+    document.getElementById('ag-chart2-title').textContent = 'Éxito % por día'
+    document.getElementById('ag-chart2-note').textContent  = rAvg != null ? `avg ${rAvg}%` : 'Sin datos'
+    destroyChart(agChart2Inst)
+    agChart2Inst = new Chart(document.getElementById('agChart2'), {
+      type:'line', data:{ labels:labels.map(fmtDay), datasets:[{ label:'Éxito %', data:labels.map(d=>rateByDay[d]??null), borderColor:'#22c55e', backgroundColor:'rgba(34,197,94,0.06)', fill:true, tension:0.35, pointRadius:4, pointBackgroundColor:'#22c55e', pointBorderColor:'#fff', pointBorderWidth:2, spanGaps:false }] },
+      options:{ responsive:true, plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.parsed.y!=null?ctx.parsed.y+'%':'Sin datos'}}}, scales:{ x:{grid:{display:false},ticks:{font:{size:10}}}, y:{min:0,max:100,grid:{color:'#f3f4f6'},ticks:{font:{size:10},callback:v=>v+'%',stepSize:25}} } }
+    })
+  }
+
+  // Main loader: fetch agent + tools + gateways + perf in parallel
+  async function loadAgentDetail(slug) {
+    currentAgentId = slug
+    const agentId  = slugToAgentId(slug)
+    const isCX     = agentId === 'cx-agent'
+    const isSEO    = SEO_IDS.includes(agentId)
+
+    // Reset KPI skeletons
+    ;['ag-kpi1','ag-kpi2','ag-kpi3','ag-kpi4'].forEach(id => {
+      const el = document.getElementById(id)
+      if (el) { el.textContent = '—'; el.classList.add('skeleton') }
+    })
+
+    const { start, end } = dateRange(activeDays)
+
+    const perfQuery = isCX
+      ? sb.from('cx_calls').select('called_at,duration_secs,resolved,escalation_reason,escalation_type,cost_usd,elevenlabs_data').gte('called_at',start).lte('called_at',end).order('called_at',{ascending:false}).limit(300)
+      : isSEO
+        ? sb.from('agent_runs').select('run_at,status,duration_ms,cost_usd,output_summary,error_message,langfuse_trace_id').gte('run_at',start).lte('run_at',end).order('run_at',{ascending:false}).limit(300)
+        : null
+
+    const promises = [
+      sb.from('agents').select('*').eq('id', agentId).single(),
+      sb.from('agent_tools').select('*, tools(*)').eq('agent_id', agentId),
+      sb.from('agent_gateways').select('*').eq('agent_id', agentId),
+      sb.from('agent_skills').select('*, skills(*)').eq('agent_id', agentId).order('enabled', {ascending:false}),
+      ...(perfQuery ? [perfQuery] : []),
+    ]
+
+    const [agRes, toolsRes, gwRes, skillsRes, perfRes] = await Promise.all(promises)
+
+    // Agent header
+    const agent = agRes.data || (agentsRegistry||[]).find(a => a.id === agentId) || { id:agentId, name:agentId, status:'—', tech_stack:[] }
+    document.getElementById('header-subtitle').textContent = agent.name || agentId
+    renderAgentSidebar(agent)
+    renderAgentOverview(agent)
+    renderAgentPrompt(agent)
+
+    renderAgentTools(toolsRes?.data || [])
+    renderAgentGateways(gwRes?.data || [])
+    renderAgentSkills(skillsRes?.data || [])
+
+    const perfData = perfRes?.data || []
+    if (isCX)       { renderAgentPerfCX(perfData);  cxCache  = perfData }
+    else if (isSEO) { renderAgentPerfSEO(perfData); seoCache = perfData }
+    else {
+      document.getElementById('ag-perf-period').textContent = 'Performance'
+      ;['ag-kpi1','ag-kpi2','ag-kpi3','ag-kpi4'].forEach(id => {
+        const el=document.getElementById(id); if(el){el.textContent='—';el.classList.remove('skeleton')}
+      })
+      document.getElementById('ag-table-tbody').innerHTML = '<tr class="empty-row"><td colspan="6">Sin datos de performance para este agente aún</td></tr>'
+    }
+  }
+
+  // ── Auth ──────────────────────────────────────────────────────────────────
+
+  function showAuthScreen() {
+    document.getElementById('auth-screen').classList.remove('hidden')
+    document.getElementById('app-body').style.display   = 'none'
+    document.getElementById('view-agent').style.display = 'none'
+    document.getElementById('back-btn').style.display   = 'none'
+    document.getElementById('signout-btn').style.display = 'none'
+  }
+
+  function hideAuthScreen() {
+    document.getElementById('auth-screen').classList.add('hidden')
+    document.getElementById('signout-btn').style.display = 'block'
+  }
+
+  async function sendMagicLink() {
+    const emailInput = document.getElementById('auth-email')
+    const errorEl    = document.getElementById('auth-error')
+    const email      = emailInput.value.trim().toLowerCase()
+    errorEl.style.display = 'none'
+
+    if (!email) { emailInput.focus(); return }
+
+    if (!ALLOWED_EMAILS.includes(email)) {
+      errorEl.textContent   = 'Email no autorizado.'
+      errorEl.style.display = 'block'
+      return
+    }
+
+    const btn = document.getElementById('auth-submit')
+    btn.textContent = 'Enviando...'
+    btn.disabled    = true
+
+    const { error } = await sb.auth.signInWithOtp({
+      email,
+      options: { emailRedirectTo: window.location.origin }
+    })
+
+    if (error) {
+      errorEl.textContent   = error.message
+      errorEl.style.display = 'block'
+      btn.textContent       = 'Enviar enlace →'
+      btn.disabled          = false
+      return
+    }
+
+    document.getElementById('auth-form').style.display = 'none'
+    document.getElementById('auth-sent').style.display = 'block'
+  }
+
+  async function signOut() {
+    await sb.auth.signOut()
+    isAuthenticated = false
+    agentsRegistry  = null
+    cxCache         = null
+    seoCache        = null
+    // Clear hash so next sign-in starts at overview
+    history.replaceState(null, '', window.location.pathname)
+    showAuthScreen()
+    // Reset auth form in case user wants to sign in again
+    document.getElementById('auth-form').style.display = 'block'
+    document.getElementById('auth-sent').style.display = 'none'
+    document.getElementById('auth-submit').textContent = 'Enviar enlace →'
+    document.getElementById('auth-submit').disabled    = false
+    document.getElementById('auth-email').value        = ''
+    document.getElementById('auth-error').style.display = 'none'
+  }
+
+  // ── Agent Registry ────────────────────────────────────────────────────────
+
+  // Metric label config per known agent. New agents get generic labels.
+  const AGENT_METRIC_LABELS = {
+    'cx-agent':  ['Llamadas', 'Costo total', 'Containment', 'Duración avg'],
+    'seo-agent': ['Runs',     'Costo total', 'Éxito',       'Duración avg'],
+  }
+
+  function agentCardHTML(agent) {
+    const id    = agent.id
+    const stack = (agent.tech_stack || []).join(' · ')
+
+    if (agent.status !== 'live') {
+      return `
+        <div class="agent-card">
+          <div class="agent-card-header">
+            <div class="agent-name">
+              <div class="agent-icon ${agent.icon_class}">${agent.icon_label}</div>
+              <div>
+                <div class="agent-label">${agent.name}</div>
+                <div class="agent-sublabel">${stack}</div>
+              </div>
+            </div>
+            <span class="pill pill-soon">Próximamente</span>
+          </div>
+          <div class="coming-soon-body">
+            <div class="coming-soon-icon"></div>
+            <span>En construcción</span>
+          </div>
+        </div>`
+    }
+
+    const labels   = AGENT_METRIC_LABELS[id] || ['Total', 'Costo total', '—', 'Duración avg']
+    const errorPill = id === 'seo-agent'
+      ? `<span class="error-pill" id="${id}-error-pill" style="display:none"></span>`
+      : ''
+    const footer = agent.detail_hash
+      ? `<div class="agent-card-footer">
+           <a class="detail-link" href="${agent.detail_hash}" onclick="event.stopPropagation()">Ver detalle →</a>
+         </div>`
+      : ''
+
+    return `
+      <div class="agent-card clickable" onclick="navigate('${agent.detail_hash || '#overview'}')">
+        <div class="agent-card-header">
+          <div class="agent-name">
+            <div class="agent-icon ${agent.icon_class}">${agent.icon_label}</div>
+            <div>
+              <div class="agent-label">${agent.name}</div>
+              <div class="agent-sublabel">${stack}</div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span class="pill pill-live">Live</span>
+            ${errorPill}
+          </div>
+        </div>
+        <div class="agent-metrics">
+          <div><div class="metric-label">${labels[0]}</div><div class="metric-value skeleton" id="${id}-count">—</div></div>
+          <div><div class="metric-label">${labels[1]}</div><div class="metric-value skeleton" id="${id}-cost">—</div></div>
+          <div><div class="metric-label">${labels[2]}</div><div class="metric-value skeleton" id="${id}-rate">—</div></div>
+          <div><div class="metric-label">${labels[3]}</div><div class="metric-value skeleton" id="${id}-duration">—</div></div>
+        </div>
+        ${footer}
+      </div>`
+  }
+
+  async function loadAgents() {
+    if (!agentsRegistry) {
+      const { data, error } = await sb.from('agents').select('*')
+      if (error) { showError('errorBar', 'Registry: ' + error.message); return }
+      // live first, then coming_soon/planning/archived; within status: insertion order
+      const order = { live: 0, coming_soon: 1, planning: 2, archived: 3 }
+      agentsRegistry = data.sort((a, b) =>
+        (order[a.status] ?? 9) - (order[b.status] ?? 9) ||
+        new Date(a.created_at) - new Date(b.created_at)
+      )
+    }
+    // Re-render cards (resets metrics to skeleton state)
+    document.getElementById('agent-cards-grid').innerHTML =
+      agentsRegistry.map(agentCardHTML).join('')
+  }
+
+  // ── Data: CX ─────────────────────────────────────────────────────────────
+  // Fetches, updates overview card metrics (dynamic IDs), caches. Returns data or null.
+
+  async function loadCX(start, end) {
+    const { data, error } = await sb
+      .from('cx_calls')
+      .select('called_at, duration_secs, resolved, escalation_reason, escalation_type, cost_usd, elevenlabs_data')
+      .gte('called_at', start)
+      .lte('called_at', end)
+      .order('called_at', { ascending: false })
+      .limit(200)
+
+    if (error) { showError('errorBar', 'CX: ' + error.message); return null }
+
+    const n        = data.length
+    const cost     = data.reduce((s, r) => s + (r.cost_usd || 0), 0)
+    const resolved = data.filter(r => r.resolved).length
+    const contain  = n > 0 ? Math.round((resolved / n) * 100) : null
+    const avgDur   = avg(data.filter(r => r.duration_secs != null).map(r => r.duration_secs))
+
+    document.getElementById('cx-agent-count').textContent    = n
+    document.getElementById('cx-agent-cost').textContent     = '$' + cost.toFixed(2)
+    document.getElementById('cx-agent-rate').textContent     = contain != null ? contain + '%' : '—'
+    document.getElementById('cx-agent-duration').textContent = fmtSecs(avgDur)
+    unSkeleton('cx-agent-count', 'cx-agent-cost', 'cx-agent-rate', 'cx-agent-duration')
+
+    cxCache = data
+    return data
+  }
+
+  // ── Data: SEO ─────────────────────────────────────────────────────────────
+
+  async function loadSEO(start, end) {
+    const { data, error } = await sb
+      .from('agent_runs')
+      .select('run_at, status, duration_ms, cost_usd, langfuse_trace_id, output_summary, error_message')
+      .gte('run_at', start)
+      .lte('run_at', end)
+      .order('run_at', { ascending: false })
+      .limit(200)
+
+    if (error) { showError('errorBar', 'SEO: ' + error.message); return null }
+
+    const n         = data.length
+    const cost      = data.reduce((s, r) => s + (r.cost_usd || 0), 0)
+    const successes = data.filter(r => ['success','completed'].includes(r.status)).length
+    const errors    = data.filter(r => ['error','failed'].includes(r.status)).length
+    const rate      = n > 0 ? Math.round((successes / n) * 100) : null
+    const avgDurMs  = avg(data.filter(r => r.duration_ms != null).map(r => r.duration_ms))
+
+    document.getElementById('seo-agent-count').textContent    = n
+    document.getElementById('seo-agent-cost').textContent     = '$' + cost.toFixed(2)
+    document.getElementById('seo-agent-rate').textContent     = rate != null ? rate + '%' : '—'
+    document.getElementById('seo-agent-duration').textContent = fmtMs(avgDurMs)
+    unSkeleton('seo-agent-count', 'seo-agent-cost', 'seo-agent-rate', 'seo-agent-duration')
+
+    const pill = document.getElementById('seo-agent-error-pill')
+    if (pill) {
+      if (errors > 0) {
+        pill.textContent   = errors + (errors === 1 ? ' error' : ' errores')
+        pill.style.display = 'inline'
+      } else {
+        pill.style.display = 'none'
+      }
+    }
+
+    seoCache = data
+    return data
+  }
+
+  // ── Data: Generic (any agent with metrics_table + metrics_date_field) ─────
+  // Used automatically for new agents added to the registry.
+
+  async function loadAgentMetrics(agent, start, end) {
+    if (!agent.metrics_table || !agent.metrics_date_field) return null
+    const df = agent.metrics_date_field
+
+    const { data, error } = await sb
+      .from(agent.metrics_table)
+      .select(`${df}, cost_usd, status, duration_ms, duration_secs`)
+      .gte(df, start)
+      .lte(df, end)
+      .limit(200)
+
+    if (error) { showError('errorBar', `${agent.name}: ${error.message}`); return null }
+
+    const n        = data.length
+    const cost     = data.reduce((s, r) => s + (r.cost_usd || 0), 0)
+    // duration: prefer duration_ms, fall back to duration_secs
+    const hasDurMs = data.some(r => r.duration_ms != null)
+    const avgDur   = hasDurMs
+      ? avg(data.filter(r => r.duration_ms != null).map(r => r.duration_ms))
+      : avg(data.filter(r => r.duration_secs != null).map(r => r.duration_secs))
+    const durFmt   = hasDurMs ? fmtMs(avgDur) : fmtSecs(avgDur)
+
+    const id = agent.id
+    const countEl = document.getElementById(`${id}-count`)
+    const costEl  = document.getElementById(`${id}-cost`)
+    const durEl   = document.getElementById(`${id}-duration`)
+    if (countEl) countEl.textContent = n
+    if (costEl)  costEl.textContent  = '$' + cost.toFixed(2)
+    if (durEl)   durEl.textContent   = durFmt
+    unSkeleton(`${id}-count`, `${id}-cost`, `${id}-duration`)
+
+    return data
+  }
+
+  // ── Overview charts ───────────────────────────────────────────────────────
+
+  function groupByDayCost(data, dateField) {
+    const map = {}
+    data.forEach(row => {
+      const day = (row[dateField] || '').slice(0, 10)
+      if (!day) return
+      map[day] = (map[day] || 0) + (row.cost_usd || 0)
+    })
+    return map
+  }
+
+  function containmentByDay(data) {
+    const map = {}
+    data.forEach(row => {
+      const day = (row.called_at || '').slice(0, 10)
+      if (!day) return
+      if (!map[day]) map[day] = { total: 0, resolved: 0 }
+      map[day].total++
+      if (row.resolved) map[day].resolved++
+    })
+    const result = {}
+    Object.entries(map).forEach(([day, v]) => {
+      result[day] = Math.round((v.resolved / v.total) * 100)
+    })
+    return result
+  }
+
+  function renderOverviewCharts(cxData, seoData) {
+    initChartDefaults()
+    const labels = dayLabels(activeDays)
+
+    const cxByDay  = groupByDayCost(cxData,  'called_at')
+    const seoByDay = groupByDayCost(seoData, 'run_at')
+    const totalCost = [...Object.values(cxByDay), ...Object.values(seoByDay)]
+      .reduce((a, b) => a + b, 0)
+
+    document.getElementById('cost-chart-note').textContent =
+      totalCost > 0 ? '$' + totalCost.toFixed(2) + ' total' : 'Sin datos'
+
+    destroyChart(costChartInst)
+    costChartInst = new Chart(document.getElementById('costChart'), {
+      type: 'bar',
+      data: {
+        labels: labels.map(fmtDay),
+        datasets: [
+          {
+            label: 'CX',
+            data: labels.map(d => +((cxByDay[d] || 0).toFixed(4))),
+            backgroundColor: '#bfdbfe',
+            borderColor: '#3b82f6',
+            borderWidth: 1,
+            borderRadius: 3,
+          },
+          {
+            label: 'SEO',
+            data: labels.map(d => +((seoByDay[d] || 0).toFixed(4))),
+            backgroundColor: '#bbf7d0',
+            borderColor: '#22c55e',
+            borderWidth: 1,
+            borderRadius: 3,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { position: 'top', labels: { font: { size: 11 }, boxWidth: 10, padding: 12 } },
+          tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: $${ctx.parsed.y.toFixed(4)}` } },
+        },
+        scales: {
+          x: { stacked: true, grid: { display: false }, ticks: { font: { size: 10 } } },
+          y: { stacked: true, grid: { color: '#f3f4f6' }, ticks: { font: { size: 10 }, callback: v => '$' + v } },
+        },
+      },
+    })
+
+    const containByDay = containmentByDay(cxData)
+    const vals = Object.values(containByDay)
+    const avgVal = vals.length ? Math.round(vals.reduce((a,b) => a+b, 0) / vals.length) : null
+    document.getElementById('containment-chart-note').textContent =
+      avgVal != null ? `avg ${avgVal}%` : 'Sin datos'
+
+    destroyChart(containmentChartInst)
+    containmentChartInst = new Chart(document.getElementById('containmentChart'), {
+      type: 'line',
+      data: {
+        labels: labels.map(fmtDay),
+        datasets: [{
+          label: 'Containment %',
+          data: labels.map(d => containByDay[d] ?? null),
+          borderColor: '#3b82f6',
+          backgroundColor: 'rgba(59,130,246,0.06)',
+          fill: true,
+          tension: 0.35,
+          pointRadius: 4,
+          pointBackgroundColor: '#3b82f6',
+          pointBorderColor: '#fff',
+          pointBorderWidth: 2,
+          spanGaps: false,
+        }],
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: ctx => ctx.parsed.y != null ? `${ctx.parsed.y}%` : 'Sin datos' } },
+        },
+        scales: {
+          x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+          y: {
+            min: 0, max: 100,
+            grid: { color: '#f3f4f6' },
+            ticks: { font: { size: 10 }, callback: v => v + '%', stepSize: 25 },
+          },
+        },
+      },
+    })
+  }
+
+  // ── CX Detail render ──────────────────────────────────────────────────────
+
+  function renderCXDetail() {
+    const data = cxCache || []
+
+    const n         = data.length
+    const cost      = data.reduce((s, r) => s + (r.cost_usd || 0), 0)
+    const resolved  = data.filter(r => r.resolved).length
+    const escalated = data.filter(r => !r.resolved).length
+    const contain   = n > 0 ? Math.round((resolved / n) * 100) : null
+    const avgDur    = avg(data.filter(r => r.duration_secs != null).map(r => r.duration_secs))
+
+    document.getElementById('cx-d-calls').textContent      = n
+    document.getElementById('cx-d-containment').textContent = contain != null ? contain + '%' : '—'
+    document.getElementById('cx-d-cost').textContent       = '$' + cost.toFixed(4)
+    document.getElementById('cx-d-escalated').textContent  = escalated
+    document.getElementById('cx-d-duration').textContent   = fmtSecs(avgDur)
+    document.getElementById('cx-d-count').textContent      = n + ' llamadas'
+    unSkeleton('cx-d-calls','cx-d-containment','cx-d-cost','cx-d-escalated','cx-d-duration')
+
+    // Table
+    const tbody = document.getElementById('cx-d-tbody')
+    if (!n) {
+      tbody.innerHTML = '<tr class="empty-row"><td colspan="6">Sin llamadas en este período</td></tr>'
+    } else {
+      tbody.innerHTML = data.map(row => {
+        const statusBadge = row.resolved
+          ? badge('badge-resolved', 'Resuelto')
+          : badge('badge-escalated', 'Escalado')
+
+        const convId = row.elevenlabs_data?.data?.conversation_id
+        const elLink = convId
+          ? `<a class="ext-link" href="https://elevenlabs.io/app/conversational-ai/history/${convId}" target="_blank">ElevenLabs ↗</a>`
+          : '<span class="ext-link none">—</span>'
+
+        const rawReason = row.escalation_reason
+          || (row.escalation_type === 'warm_transfer'
+              ? row.elevenlabs_data?.data?.analysis?.call_summary_title
+              : null)
+        const reason = rawReason
+          ? `<span class="trunc" title="${rawReason}">${rawReason}</span>`
+          : '<span class="muted">—</span>'
+
+        return `<tr>
+          <td class="muted">${fmtTime(row.called_at)}</td>
+          <td>${fmtSecs(row.duration_secs)}</td>
+          <td>${statusBadge}</td>
+          <td class="mono">${fmtUSD(row.cost_usd)}</td>
+          <td>${reason}</td>
+          <td>${elLink}</td>
+        </tr>`
+      }).join('')
+    }
+
+    // Charts
+    initChartDefaults()
+    const labels = dayLabels(activeDays)
+
+    // Calls by day
+    const callsByDay = {}
+    data.forEach(row => {
+      const day = (row.called_at || '').slice(0, 10)
+      if (!day) return
+      callsByDay[day] = (callsByDay[day] || 0) + 1
+    })
+    const totalCalls = Object.values(callsByDay).reduce((a,b) => a+b, 0)
+    document.getElementById('cx-calls-chart-note').textContent =
+      totalCalls > 0 ? `${totalCalls} total` : 'Sin datos'
+
+    destroyChart(cxCallsChartInst)
+    cxCallsChartInst = new Chart(document.getElementById('cxCallsChart'), {
+      type: 'bar',
+      data: {
+        labels: labels.map(fmtDay),
+        datasets: [{
+          label: 'Llamadas',
+          data: labels.map(d => callsByDay[d] || 0),
+          backgroundColor: '#bfdbfe',
+          borderColor: '#3b82f6',
+          borderWidth: 1,
+          borderRadius: 4,
+        }],
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+          y: { grid: { color: '#f3f4f6' }, ticks: { font: { size: 10 }, stepSize: 1 } },
+        },
+      },
+    })
+
+    // Containment by day
+    const containByDay = containmentByDay(data)
+    const cVals = Object.values(containByDay)
+    const cAvg  = cVals.length ? Math.round(cVals.reduce((a,b) => a+b, 0) / cVals.length) : null
+    document.getElementById('cx-contain-chart-note').textContent =
+      cAvg != null ? `avg ${cAvg}%` : 'Sin datos'
+
+    destroyChart(cxContainChartInst)
+    cxContainChartInst = new Chart(document.getElementById('cxContainChart'), {
+      type: 'line',
+      data: {
+        labels: labels.map(fmtDay),
+        datasets: [{
+          label: 'Containment %',
+          data: labels.map(d => containByDay[d] ?? null),
+          borderColor: '#16a34a',
+          backgroundColor: 'rgba(22,163,74,0.06)',
+          fill: true,
+          tension: 0.35,
+          pointRadius: 4,
+          pointBackgroundColor: '#16a34a',
+          pointBorderColor: '#fff',
+          pointBorderWidth: 2,
+          spanGaps: false,
+        }],
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: ctx => ctx.parsed.y != null ? `${ctx.parsed.y}%` : 'Sin datos' } },
+        },
+        scales: {
+          x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+          y: {
+            min: 0, max: 100,
+            grid: { color: '#f3f4f6' },
+            ticks: { font: { size: 10 }, callback: v => v + '%', stepSize: 25 },
+          },
+        },
+      },
+    })
+  }
+
+  // ── SEO Detail render ─────────────────────────────────────────────────────
+
+  function renderSEODetail() {
+    const data = seoCache || []
+
+    const n         = data.length
+    const cost      = data.reduce((s, r) => s + (r.cost_usd || 0), 0)
+    const successes = data.filter(r => ['success','completed'].includes(r.status)).length
+    const errors    = data.filter(r => ['error','failed'].includes(r.status)).length
+    const rate      = n > 0 ? Math.round((successes / n) * 100) : null
+    const avgDurMs  = avg(data.filter(r => r.duration_ms != null).map(r => r.duration_ms))
+
+    document.getElementById('seo-d-runs').textContent    = n
+    document.getElementById('seo-d-success').textContent = rate != null ? rate + '%' : '—'
+    document.getElementById('seo-d-cost').textContent    = '$' + cost.toFixed(4)
+    document.getElementById('seo-d-errors').textContent  = errors
+    document.getElementById('seo-d-duration').textContent = fmtMs(avgDurMs)
+    document.getElementById('seo-d-count').textContent   = n + ' runs'
+    unSkeleton('seo-d-runs','seo-d-success','seo-d-cost','seo-d-errors','seo-d-duration')
+
+    const dpill = document.getElementById('seo-d-error-pill')
+    if (errors > 0) {
+      dpill.textContent = errors + (errors === 1 ? ' error' : ' errores')
+      dpill.style.display = 'inline'
+    } else {
+      dpill.style.display = 'none'
+    }
+
+    // Table
+    const statusMap = {
+      success: 'badge-success', completed: 'badge-success',
+      error:   'badge-error',   failed:    'badge-error',
+      running: 'badge-running',
+    }
+
+    const tbody = document.getElementById('seo-d-tbody')
+    if (!n) {
+      tbody.innerHTML = '<tr class="empty-row"><td colspan="6">Sin runs en este período</td></tr>'
+    } else {
+      tbody.innerHTML = data.map(row => {
+        const statusCls   = statusMap[row.status] || 'badge-pending'
+        const statusBadge = badge(statusCls, row.status || 'unknown')
+        const traceLink   = row.langfuse_trace_id
+          ? `<a class="ext-link" href="https://cloud.langfuse.com/project/${LANGFUSE_PROJECT}/traces/${row.langfuse_trace_id}" target="_blank">Langfuse ↗</a>`
+          : '<span class="ext-link none">—</span>'
+        const summary = row.output_summary || row.error_message || '—'
+        return `<tr>
+          <td class="muted">${fmtTime(row.run_at)}</td>
+          <td>${statusBadge}</td>
+          <td>${fmtMs(row.duration_ms)}</td>
+          <td class="mono">${fmtUSD(row.cost_usd)}</td>
+          <td><span class="trunc" title="${summary}">${summary}</span></td>
+          <td>${traceLink}</td>
+        </tr>`
+      }).join('')
+    }
+
+    // Charts
+    initChartDefaults()
+    const labels = dayLabels(activeDays)
+
+    // Cost by day (SEO only)
+    const seoByDay   = groupByDayCost(data, 'run_at')
+    const totalCost  = Object.values(seoByDay).reduce((a,b) => a+b, 0)
+    document.getElementById('seo-cost-chart-note').textContent =
+      totalCost > 0 ? '$' + totalCost.toFixed(4) + ' total' : 'Sin datos'
+
+    destroyChart(seoCostChartInst)
+    seoCostChartInst = new Chart(document.getElementById('seoCostChart'), {
+      type: 'bar',
+      data: {
+        labels: labels.map(fmtDay),
+        datasets: [{
+          label: 'Costo',
+          data: labels.map(d => +((seoByDay[d] || 0).toFixed(4))),
+          backgroundColor: '#bbf7d0',
+          borderColor: '#22c55e',
+          borderWidth: 1,
+          borderRadius: 4,
+        }],
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: ctx => `$${ctx.parsed.y.toFixed(4)}` } },
+        },
+        scales: {
+          x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+          y: { grid: { color: '#f3f4f6' }, ticks: { font: { size: 10 }, callback: v => '$' + v } },
+        },
+      },
+    })
+
+    // Success rate by day
+    const successByDay = {}
+    data.forEach(row => {
+      const day = (row.run_at || '').slice(0, 10)
+      if (!day) return
+      if (!successByDay[day]) successByDay[day] = { total: 0, success: 0 }
+      successByDay[day].total++
+      if (['success','completed'].includes(row.status)) successByDay[day].success++
+    })
+    const rateByDay = {}
+    Object.entries(successByDay).forEach(([day, v]) => {
+      rateByDay[day] = Math.round((v.success / v.total) * 100)
+    })
+    const rVals = Object.values(rateByDay)
+    const rAvg  = rVals.length ? Math.round(rVals.reduce((a,b) => a+b, 0) / rVals.length) : null
+    document.getElementById('seo-success-chart-note').textContent =
+      rAvg != null ? `avg ${rAvg}%` : 'Sin datos'
+
+    destroyChart(seoSuccessChartInst)
+    seoSuccessChartInst = new Chart(document.getElementById('seoSuccessChart'), {
+      type: 'line',
+      data: {
+        labels: labels.map(fmtDay),
+        datasets: [{
+          label: 'Éxito %',
+          data: labels.map(d => rateByDay[d] ?? null),
+          borderColor: '#22c55e',
+          backgroundColor: 'rgba(34,197,94,0.06)',
+          fill: true,
+          tension: 0.35,
+          pointRadius: 4,
+          pointBackgroundColor: '#22c55e',
+          pointBorderColor: '#fff',
+          pointBorderWidth: 2,
+          spanGaps: false,
+        }],
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: ctx => ctx.parsed.y != null ? `${ctx.parsed.y}%` : 'Sin datos' } },
+        },
+        scales: {
+          x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+          y: {
+            min: 0, max: 100,
+            grid: { color: '#f3f4f6' },
+            ticks: { font: { size: 10 }, callback: v => v + '%', stepSize: 25 },
+          },
+        },
+      },
+    })
+  }
+
+  // ── Data loader ───────────────────────────────────────────────────────────
+  // Dispatches the right loader per agent: specialized for cx/seo, generic for all others.
+
+  async function loadData() {
+    document.getElementById('errorBar').style.display = 'none'
+    document.getElementById('lastUpdated').textContent = 'Actualizando...'
+    const { start, end } = dateRange(activeDays)
+
+    const liveAgents = (agentsRegistry || []).filter(a => a.status === 'live')
+
+    const loaders = liveAgents.map(agent => {
+      if (agent.id === 'cx-agent')  return loadCX(start, end)
+      if (agent.id === 'seo-agent') return loadSEO(start, end)
+      return loadAgentMetrics(agent, start, end)
+    })
+
+    const results = await Promise.all(loaders)
+
+    const cxIdx  = liveAgents.findIndex(a => a.id === 'cx-agent')
+    const seoIdx = liveAgents.findIndex(a => a.id === 'seo-agent')
+
+    document.getElementById('lastUpdated').textContent =
+      'Actualizado ' + new Date().toLocaleTimeString('es-PR', { hour: '2-digit', minute: '2-digit' })
+
+    return {
+      cx:  cxIdx  >= 0 ? results[cxIdx]  : null,
+      seo: seoIdx >= 0 ? results[seoIdx] : null,
+    }
+  }
+
+  // ── Router ────────────────────────────────────────────────────────────────
+
+  function navigate(hash) {
+    location.hash = hash
+  }
+
+  async function handleRoute() {
+    const hash = location.hash
+
+    // Supabase magic-link callbacks embed tokens in the hash — don't route on them
+    if (hash.startsWith('#access_token=') || hash.startsWith('#error=')) return
+
+    // Show/hide views
+    const appBody = document.getElementById('app-body')
+    appBody.style.display = 'none'
+    document.getElementById('view-overview').style.display = 'none'
+    document.getElementById('view-cx').style.display       = 'none'
+    document.getElementById('view-seo').style.display      = 'none'
+    document.getElementById('view-agents').style.display   = 'none'
+    document.getElementById('view-teams').style.display    = 'none'
+    document.getElementById('view-team').style.display     = 'none'
+    document.getElementById('view-skills').style.display     = 'none'
+    document.getElementById('view-tools').style.display      = 'none'
+    document.getElementById('view-platforms').style.display  = 'none'
+    document.getElementById('view-agent').style.display      = 'none'
+
+    const backBtn  = document.getElementById('back-btn')
+    const subtitle = document.getElementById('header-subtitle')
+
+    if (!hash || hash === '#' || hash === '#overview') {
+      appBody.style.display = 'flex'
+      document.getElementById('view-overview').style.display = 'block'
+      backBtn.style.display = 'none'
+      subtitle.textContent  = 'Dashboard'
+      setMainNav('nav-dashboard')
+      await loadHomeData()
+
+    } else if (hash === '#agents') {
+      appBody.style.display = 'flex'
+      document.getElementById('view-agents').style.display = 'block'
+      backBtn.style.display = 'none'
+      subtitle.textContent  = 'Agentes'
+      setMainNav('nav-agents')
+      if (!agentsRegistry) await loadHomeData()
+      renderAgentsList()
+
+    } else if (hash === '#teams') {
+      appBody.style.display = 'flex'
+      document.getElementById('view-teams').style.display = 'block'
+      backBtn.style.display = 'none'
+      subtitle.textContent  = 'Equipos'
+      setMainNav('nav-teams')
+      if (!cxCache || !seoCache || !agentsRegistry) {
+        await loadHomeData()
+        document.getElementById('view-overview').style.display = 'none'
+        document.getElementById('view-teams').style.display    = 'block'
+      }
+      renderTeamsOverview(agentsRegistry || [], cxCache || [], seoCache || [])
+
+    } else if (hash.startsWith('#team/')) {
+      const teamId = hash.replace('#team/', '')
+      appBody.style.display = 'flex'
+      document.getElementById('view-team').style.display = 'block'
+      backBtn.style.display = 'inline-flex'
+      backBtn.onclick       = () => navigate('#teams')
+      backBtn.textContent   = '← Equipos'
+      subtitle.textContent  = TEAMS_CONFIG[teamId]?.name || teamId
+      setMainNav('nav-team-' + teamId)
+      await loadTeamDetail(teamId)
+
+    } else if (hash === '#skills') {
+      appBody.style.display = 'flex'
+      document.getElementById('view-skills').style.display = 'block'
+      backBtn.style.display = 'none'
+      subtitle.textContent  = 'Skills'
+      setMainNav('nav-skills')
+      await loadSkillsCatalog()
+
+    } else if (hash === '#tools') {
+      appBody.style.display = 'flex'
+      document.getElementById('view-tools').style.display = 'block'
+      backBtn.style.display = 'none'
+      subtitle.textContent  = 'Tools & Integ.'
+      setMainNav('nav-tools')
+      await loadToolsCatalog()
+
+    } else if (hash === '#platforms') {
+      appBody.style.display = 'flex'
+      document.getElementById('view-platforms').style.display = 'block'
+      backBtn.style.display = 'none'
+      subtitle.textContent  = 'Plataformas'
+      setMainNav('nav-platforms')
+      await loadPlatformsCatalog()
+
+    } else if (hash.startsWith('#agent/')) {
+      const slug = hash.replace('#agent/', '')
+      document.getElementById('view-agent').style.display = 'block'
+      backBtn.style.display = 'none'           // sidebar has its own back button
+      subtitle.textContent  = slug
+      setMainNav('nav-agent-' + slug)
+      await loadAgentDetail(slug)
+    }
+  }
+
+  // ── Date filter ───────────────────────────────────────────────────────────
+
+  document.querySelectorAll('.date-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.date-btn').forEach(b => b.classList.remove('active'))
+      btn.classList.add('active')
+      activeDays = parseInt(btn.dataset.days)
+      // Clear metric caches — agent registry stays (doesn't change with date)
+      cxCache  = null
+      seoCache = null
+      handleRoute()
+    })
+  })
+
+  // ── Init ──────────────────────────────────────────────────────────────────
+
+  // Only route if the user is authenticated (prevents flash before session check)
+  window.addEventListener('hashchange', () => { if (isAuthenticated) handleRoute() })
+
+  // LOCAL DEV BYPASS — skip auth when running on localhost
+  const IS_LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname)
+
+  if (IS_LOCAL) {
+    isAuthenticated = true
+    hideAuthScreen()
+    if (!location.hash || location.hash === '#' || location.hash.startsWith('#access_token=')) {
+      history.replaceState(null, '', window.location.pathname + '#overview')
+    }
+    handleRoute()
+  } else {
+    // Supabase fires INITIAL_SESSION on page load — this is the single entry point for auth
+    sb.auth.onAuthStateChange(async (event, session) => {
+      if (session && ['SIGNED_IN', 'INITIAL_SESSION', 'TOKEN_REFRESHED'].includes(event)) {
+        // Enforce allowlist — sign out immediately if email not permitted
+        if (!ALLOWED_EMAILS.includes(session.user.email?.toLowerCase())) {
+          await sb.auth.signOut()
+          return
+        }
+        isAuthenticated = true
+        hideAuthScreen()
+        // If landing from a magic link (#access_token=...) or bare page, go to overview
+        if (!location.hash || location.hash === '#' || location.hash.startsWith('#access_token=')) {
+          history.replaceState(null, '', window.location.pathname + '#overview')
+        }
+        handleRoute()
+      } else if (!session || event === 'SIGNED_OUT') {
+        isAuthenticated = false
+        showAuthScreen()
+      }
+    })
+  }
+</script>
+
+<!-- ── Detail side panel (shared: skills + tools) ── -->
+<div class="dp-overlay" id="dp-overlay" onclick="closeDetailPanel()"></div>
+<aside class="dp-panel" id="dp-panel">
+  <div class="dp-header">
+    <div class="dp-header-left">
+      <div id="dp-badges"></div>
+      <div class="dp-title" id="dp-title">—</div>
+      <div class="dp-sub"   id="dp-sub">—</div>
+    </div>
+    <button class="dp-close" onclick="closeDetailPanel()">✕</button>
+  </div>
+  <div class="dp-body" id="dp-body">
+    <div class="dp-loading">Cargando...</div>
+  </div>
+</aside>
+
+</body>
+</html>
