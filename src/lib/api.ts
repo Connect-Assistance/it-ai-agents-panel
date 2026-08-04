@@ -112,9 +112,55 @@ export async function listTools(): Promise<Tool[]> {
   return request('/tools')
 }
 
+export async function getTool(id: string): Promise<Tool | null> {
+  if (USE_MOCKS) return delay(mockTools.find((t) => t.id === id) ?? null)
+  return request(`/tools/${id}`)
+}
+
+export async function createTool(input: Tool): Promise<Tool> {
+  if (USE_MOCKS) {
+    mockTools.push(input)
+    return delay(input)
+  }
+  return request('/tools', { method: 'POST', body: JSON.stringify(input) })
+}
+
+export async function updateTool(id: string, patch: Partial<Tool>): Promise<Tool> {
+  if (USE_MOCKS) {
+    const idx = mockTools.findIndex((t) => t.id === id)
+    if (idx === -1) throw new Error('Tool no encontrada')
+    mockTools[idx] = { ...mockTools[idx], ...patch }
+    return delay(mockTools[idx])
+  }
+  return request(`/tools/${id}`, { method: 'PATCH', body: JSON.stringify(patch) })
+}
+
 export async function listSkills(): Promise<Skill[]> {
   if (USE_MOCKS) return delay(mockSkills)
   return request('/skills')
+}
+
+export async function getSkill(id: string): Promise<Skill | null> {
+  if (USE_MOCKS) return delay(mockSkills.find((s) => s.id === id) ?? null)
+  return request(`/skills/${id}`)
+}
+
+export async function createSkill(input: Skill): Promise<Skill> {
+  if (USE_MOCKS) {
+    mockSkills.push(input)
+    return delay(input)
+  }
+  return request('/skills', { method: 'POST', body: JSON.stringify(input) })
+}
+
+export async function updateSkill(id: string, patch: Partial<Skill>): Promise<Skill> {
+  if (USE_MOCKS) {
+    const idx = mockSkills.findIndex((s) => s.id === id)
+    if (idx === -1) throw new Error('Skill no encontrado')
+    mockSkills[idx] = { ...mockSkills[idx], ...patch }
+    return delay(mockSkills[idx])
+  }
+  return request(`/skills/${id}`, { method: 'PATCH', body: JSON.stringify(patch) })
 }
 
 export async function listPlatforms(): Promise<Platform[]> {
@@ -127,6 +173,32 @@ export async function listPlatforms(): Promise<Platform[]> {
 export async function listJobBoard(): Promise<JobBoardRequisition[]> {
   if (USE_MOCKS) return delay(mockJobBoard)
   return request('/job-board')
+}
+
+export async function getJobBoardItem(id: string): Promise<JobBoardRequisition | null> {
+  if (USE_MOCKS) return delay(mockJobBoard.find((j) => j.id === id) ?? null)
+  return request(`/job-board/${id}`)
+}
+
+export async function createJobBoardItem(input: JobBoardRequisition): Promise<JobBoardRequisition> {
+  if (USE_MOCKS) {
+    mockJobBoard.push(input)
+    return delay(input)
+  }
+  return request('/job-board', { method: 'POST', body: JSON.stringify(input) })
+}
+
+export async function updateJobBoardItem(
+  id: string,
+  patch: Partial<JobBoardRequisition>,
+): Promise<JobBoardRequisition> {
+  if (USE_MOCKS) {
+    const idx = mockJobBoard.findIndex((j) => j.id === id)
+    if (idx === -1) throw new Error('Requisición no encontrada')
+    mockJobBoard[idx] = { ...mockJobBoard[idx], ...patch }
+    return delay(mockJobBoard[idx])
+  }
+  return request(`/job-board/${id}`, { method: 'PATCH', body: JSON.stringify(patch) })
 }
 
 // ── Admin ───────────────────────────────────────────────────────

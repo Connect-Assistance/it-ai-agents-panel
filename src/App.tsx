@@ -15,10 +15,16 @@ import { AgentSchedulesTab } from '@/pages/agents/tabs/AgentSchedulesTab'
 import { AgentPerformanceTab } from '@/pages/agents/tabs/AgentPerformanceTab'
 import { AgentGatewaysTab } from '@/pages/agents/tabs/AgentGatewaysTab'
 import { ToolsList } from '@/pages/tools/ToolsList'
+import { ToolDetail } from '@/pages/tools/ToolDetail'
+import { ToolNew } from '@/pages/tools/ToolNew'
 import { SkillsList } from '@/pages/skills/SkillsList'
+import { SkillDetail } from '@/pages/skills/SkillDetail'
+import { SkillNew } from '@/pages/skills/SkillNew'
 import { Platforms } from '@/pages/platforms/Platforms'
 import { TeamView } from '@/pages/teams/TeamView'
 import { JobBoardList } from '@/pages/jobboard/JobBoardList'
+import { JobBoardDetail } from '@/pages/jobboard/JobBoardDetail'
+import { JobBoardNew } from '@/pages/jobboard/JobBoardNew'
 import { SchedulesGlobal } from '@/pages/schedules/SchedulesGlobal'
 import { AdminUsers } from '@/pages/admin/AdminUsers'
 
@@ -52,13 +58,22 @@ export function App() {
             </Route>
 
             <Route path="/tools" element={<ToolsList />} />
+            <Route path="/tools/new" element={<ToolNew />} />
+            <Route path="/tools/:id" element={<ToolDetail />} />
+
             <Route path="/skills" element={<SkillsList />} />
+            <Route path="/skills/new" element={<SkillNew />} />
+            <Route path="/skills/:id" element={<SkillDetail />} />
+
             <Route path="/platforms" element={<Platforms />} />
 
             <Route path="/teams/cx" element={<TeamView metricsTable="cx_calls" title="CX" />} />
             <Route path="/teams/seo" element={<TeamView metricsTable="agent_runs" title="SEO" />} />
 
             <Route path="/job-board" element={<JobBoardList />} />
+            <Route path="/job-board/new" element={<JobBoardNew />} />
+            <Route path="/job-board/:id" element={<JobBoardDetail />} />
+
             <Route path="/schedules" element={<SchedulesGlobal />} />
             <Route path="/admin/users" element={<AdminUsers />} />
           </Route>
