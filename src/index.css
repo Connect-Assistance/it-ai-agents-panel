@@ -1,0 +1,82 @@
+@font-face {
+  font-family: 'Geist';
+  src: local('Geist'), local('Geist-Regular');
+  font-weight: 300 500;
+  font-display: swap;
+}
+
+:root {
+  /* Superficie */
+  --bg: #171717;
+  --surface: #212121;
+  --surface-raised: #262626;
+  --border: #2e2e2e;
+  --border-strong: #3a3a3a;
+
+  /* Texto */
+  --text-primary: #ededed;
+  --text-secondary: #8c8c8c;
+  --text-tertiary: #6b6b6b;
+
+  /* Estado — desaturados, no decorativos */
+  --status-success: #7cc98f;
+  --status-error: #e08585;
+  --status-warning: #d9b06a;
+  --status-hitl: #9a94d9;
+  --status-neutral: #6b6b6b;
+
+  /* Tipografía */
+  --font-ui: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-weight: 300;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font-family: inherit;
+}
+
+/* Focus visible — siempre, sin excepciones */
+:focus-visible {
+  outline: 2px solid var(--status-hitl);
+  outline-offset: 2px;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  color: var(--text-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
